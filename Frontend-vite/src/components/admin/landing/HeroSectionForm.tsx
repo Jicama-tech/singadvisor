@@ -6,6 +6,8 @@ import { AdminForm, FormSection } from "@/components/admin/AdminForm";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { PreviewFrame } from "@/components/admin/landing/PreviewFrame";
 import { VariantPicker } from "@/components/admin/landing/VariantPicker";
+import { HeroSlidesEditor } from "@/components/admin/landing/HeroSlidesEditor";
+import { withBackendUrl } from "@/lib/media-url";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import type { HeroContent, LandingVariant } from "@/lib/landing-client";
 
@@ -55,7 +57,12 @@ export function HeroSectionForm({
           </FormSection>
 
           <PreviewFrame>
-            <HeroSection content={live} variant={variant} trainingCount={trainingCount} />
+            <HeroSection
+              content={live}
+              variant={variant}
+              trainingCount={trainingCount}
+              slides={(live.slides ?? []).map((x) => ({ src: withBackendUrl(x.src), caption: x.caption }))}
+            />
           </PreviewFrame>
 
           <FormSection title="Badge & headline">
@@ -140,6 +147,14 @@ export function HeroSectionForm({
                 />
               </Field>
             </div>
+          </FormSection>
+
+          <FormSection
+            title="Slideshow"
+            description="Photos shown on the right of the hero — events, training sessions, the team, client activities. With none added, recent event photos are used. Shown in the Modern and Bold styles."
+          >
+            <HeroSlidesEditor value={live.slides ?? []} onChange={(slides) => setLive((prev) => ({ ...prev, slides }))} />
+            <input type="hidden" name="slides" value={JSON.stringify(live.slides ?? [])} readOnly />
           </FormSection>
 
           <FormSection

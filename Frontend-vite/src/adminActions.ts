@@ -676,6 +676,20 @@ function landingErrorState(err: unknown, formData: FormData): FormState {
   return { ok: false, message: "Something went wrong.", values: collectValues(formData) };
 }
 
+/** The slideshow editor posts its list as one JSON string field. */
+function parseSlides(raw: string): { src: string; caption: string }[] {
+  try {
+    const parsed = JSON.parse(raw || "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((x): x is { src: string; caption?: string } => !!x && typeof (x as { src?: unknown }).src === "string")
+      .slice(0, 12)
+      .map((x) => ({ src: x.src, caption: String(x.caption ?? "").slice(0, 160) }));
+  } catch {
+    return [];
+  }
+}
+
 export async function saveHeroSection(formData: FormData): Promise<FormState> {
   const content = {
     eyebrow: str(formData, "eyebrow"),
@@ -688,6 +702,7 @@ export async function saveHeroSection(formData: FormData): Promise<FormState> {
     secondaryCtaHref: str(formData, "secondaryCtaHref"),
     videoSrc: str(formData, "videoSrc"),
     posterSrc: str(formData, "posterSrc"),
+    slides: parseSlides(str(formData, "slides")),
   };
   try {
     const [uploadedVideo, uploadedPoster] = await Promise.all([

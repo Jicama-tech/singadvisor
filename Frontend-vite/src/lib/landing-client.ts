@@ -31,6 +31,8 @@ export type HeroContent = {
   secondaryCtaHref: string;
   videoSrc: string;
   posterSrc: string;
+  /** Slideshow photos on the right of the hero; empty falls back to event photos. */
+  slides?: { src: string; caption: string }[];
 };
 
 export type StatsContent = { items: { value: string; label: string }[] };

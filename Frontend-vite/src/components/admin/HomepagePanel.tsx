@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { uploadContentImage } from "@/adminActions";
 import { adminFetch } from "@/lib/adminFetch";
 import { DEFAULT_HOME_CONFIG, type HomeConfig } from "@/lib/homeConfig";
-import { withBackendUrl } from "@/lib/media-url";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/admin/AdminUI";
@@ -34,7 +32,6 @@ export function HomepagePanel({ onMessage, onError }: { onMessage: (m: string) =
   const [tipsText, setTipsText] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [dayOff, setDayOff] = useState("");
   const [bookings, setBookings] = useState<Consultation[] | null>(null);
 
@@ -63,7 +60,6 @@ export function HomepagePanel({ onMessage, onError }: { onMessage: (m: string) =
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slides: cfg.slides,
           tips: tipsText.split("\n").map((t) => t.trim()).filter(Boolean),
           weeklyHours: cfg.weeklyHours,
           daysOff: cfg.daysOff,
@@ -80,23 +76,6 @@ export function HomepagePanel({ onMessage, onError }: { onMessage: (m: string) =
       onError(e instanceof Error ? e.message : "Could not save.");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function addSlides(files: FileList | null) {
-    if (!files?.length) return;
-    setUploading(true);
-    try {
-      const added: { src: string; caption: string }[] = [];
-      for (const f of Array.from(files)) {
-        const { url } = await uploadContentImage(f);
-        added.push({ src: url, caption: f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") });
-      }
-      setCfg((c) => ({ ...c, slides: [...c.slides, ...added].slice(0, 12) }));
-    } catch (e) {
-      onError(e instanceof Error ? e.message : "Could not upload the image.");
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -121,29 +100,8 @@ export function HomepagePanel({ onMessage, onError }: { onMessage: (m: string) =
   return (
     <div className="flex flex-col gap-6">
       <Panel className="p-6">
-        <h2 className="text-lg">Hero slideshow</h2>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">Photos shown on the right of the homepage hero — events, training sessions, the team, client activities. With none added, recent event photos are used.</p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {cfg.slides.map((s, i) => (
-            <li key={s.src} className="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
-              <img src={withBackendUrl(s.src)} alt="" className="aspect-[4/3] w-full object-cover" />
-              <div className="flex items-center gap-2 p-2">
-                <input value={s.caption} maxLength={160} onChange={(e) => setCfg((c) => ({ ...c, slides: c.slides.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)) }))} aria-label="Caption" className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-transparent px-2 text-sm" />
-                <button type="button" disabled={i === 0} onClick={() => setCfg((c) => { const a = [...c.slides]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; return { ...c, slides: a }; })} aria-label="Move earlier" className="px-1 disabled:opacity-30"><Icon name="chevron-left" size={16} /></button>
-                <button type="button" onClick={() => setCfg((c) => ({ ...c, slides: c.slides.filter((_, j) => j !== i) }))} aria-label="Remove photo" className="px-1 text-[var(--text-muted)] hover:text-[var(--danger,#d6453d)]"><Icon name="trash" size={16} /></button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 py-2 text-sm hover:border-[var(--accent)]">
-          <Icon name="upload" size={16} /> {uploading ? "Uploading…" : "Add photos"}
-          <input type="file" accept="image/*" multiple hidden disabled={uploading || cfg.slides.length >= 12} onChange={(e) => { void addSlides(e.target.files); e.target.value = ""; }} />
-        </label>
-      </Panel>
-
-      <Panel className="p-6">
-        <h2 className="text-lg">Daily tips</h2>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">One per line. The homepage shows a different one each day, cycling through the list. Leave empty to use the built-in tips.</p>
+        <h2 className="text-lg">Tip of the day bar</h2>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">One per line. The bar across the top of every page shows a different one each day, cycling through the list. Leave empty to use the built-in tips.</p>
         <textarea value={tipsText} onChange={(e) => setTipsText(e.target.value)} rows={7} className="mt-3 w-full rounded-xl border border-[var(--border-strong)] bg-transparent p-3 text-sm" aria-label="Tips, one per line" />
       </Panel>
 

@@ -10,7 +10,6 @@ import { PillarsSection } from "@/components/landing/PillarsSection";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { TrainingsSection } from "@/components/landing/TrainingsSection";
 import { CalendarSection } from "@/components/home/CalendarSection";
-import { DailyTip } from "@/components/home/DailyTip";
 import { TodoPanel } from "@/components/home/TodoPanel";
 import { fetchHomeConfig, type HomeConfig } from "@/lib/homeConfig";
 import { withBackendUrl } from "@/lib/media-url";
@@ -70,6 +69,9 @@ export default function HomePage() {
 
       if (cancelled) return;
 
+      // Photos chosen in Landing page -> Hero win (older ones saved under Settings -> Homepage still count).
+      const heroSlides = (sections.find((s) => s.key === "hero")?.content as HeroContent | undefined)?.slides ?? home.slides;
+
       setData({
         sections,
         featuredTrainings: trainings
@@ -113,8 +115,8 @@ export default function HomePage() {
         trainingCount: trainings.length,
         // Newest events first, then programme photos — whatever has a picture.
         home,
-        // Photos the admin chose win; with none chosen, fall back to event/programme photos.
-        slides: home.slides.length > 0 ? home.slides.map((x) => ({ src: withBackendUrl(x.src), caption: x.caption })) : [
+        // With no photos chosen, fall back to event/programme photos.
+        slides: heroSlides.length > 0 ? heroSlides.map((x) => ({ src: withBackendUrl(x.src), caption: x.caption })) : [
           ...[...allEvents]
             .sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate))
             .map(toEventCardData)
@@ -202,7 +204,6 @@ export default function HomePage() {
         <Fragment key={key}>
           {key === "cta" && <CalendarSection events={data.calendarEvents} config={data.home} />}
           {sectionNodes[key]}
-          {key === "hero" && <DailyTip tips={data.home.tips} />}
           {key === "hero" && <TodoPanel />}
         </Fragment>
       ))}
