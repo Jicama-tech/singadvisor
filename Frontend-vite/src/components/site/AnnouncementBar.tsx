@@ -6,11 +6,18 @@ import { fetchHomeConfig } from "@/lib/homeConfig";
 const KEY = "singadvisor.tip.dismissed";
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** The admin's tips, kept for the life of the page. Every public page renders
+ * its own copy of this bar, so without a cache each navigation re-fetched them
+ * and the bar popped in late, shoving the page down. */
+let cachedTips: string[] | null = null;
+
 /** A slim bar across the very top of every public page carrying the tip of the
  * day (edited in Settings -> Homepage). A visitor can close it; it stays closed
  * until the next day's tip. */
 export function AnnouncementBar() {
-  const [tip, setTip] = useState<string | null>(null);
+  // Rendered from the first paint (built-in tips until the admin's arrive), so
+  // the bar never appears after the page and never shifts the content.
+  const [tip, setTip] = useState<string>(() => tipForToday(new Date(), cachedTips && cachedTips.length > 0 ? cachedTips : undefined));
   const [hidden, setHidden] = useState(() => {
     try {
       return localStorage.getItem(KEY) === today();
@@ -20,18 +27,22 @@ export function AnnouncementBar() {
   });
 
   useEffect(() => {
+    if (cachedTips) return;
     let cancelled = false;
-    void fetchHomeConfig().then((c) => !cancelled && setTip(tipForToday(new Date(), c.tips.length > 0 ? c.tips : undefined)));
+    void fetchHomeConfig().then((c) => {
+      cachedTips = c.tips;
+      if (!cancelled) setTip(tipForToday(new Date(), c.tips.length > 0 ? c.tips : undefined));
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (hidden || !tip) return null;
+  if (hidden) return null;
 
   return (
     <div role="region" aria-label="Tip of the day" className="relative bg-[var(--accent)] text-white">
-      <p className="container-page flex items-center justify-center gap-2 py-2 pr-10 text-center text-sm">
+      <p className="container-page flex min-h-10 items-center justify-center gap-2 py-2 pr-10 text-center text-sm">
         <Icon name="sparkles" size={15} className="hidden shrink-0 sm:block" />
         <span><span className="font-semibold">Tip of the day:</span> <span className="italic">“{tip}”</span></span>
       </p>
