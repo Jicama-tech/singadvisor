@@ -9,6 +9,10 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { PillarsSection } from "@/components/landing/PillarsSection";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { TrainingsSection } from "@/components/landing/TrainingsSection";
+import { CalendarSection } from "@/components/home/CalendarSection";
+import { DailyTip } from "@/components/home/DailyTip";
+import { TodoPanel } from "@/components/home/TodoPanel";
+import type { Slide } from "@/components/home/HeroSlideshow";
 import { BlogSection } from "@/components/landing/BlogSection";
 import { fetchPublishedEvents, toEventCardData } from "@/lib/events-client";
 import {
@@ -37,6 +41,8 @@ type HomeData = {
   jobs: JobListItem[];
   posts: PostCardData[];
   trainingCount: number;
+  slides: Slide[];
+  calendarEvents: EventCardData[];
 };
 
 export default function HomePage() {
@@ -49,9 +55,10 @@ export default function HomePage() {
       const take = (key: LandingSectionKey, fallback: number) =>
         (sections.find((s) => s.key === key)?.content as ListContent | undefined)?.take ?? fallback;
 
-      const [trainings, events, services, jobs, posts] = await Promise.all([
+      const [trainings, events, allEvents, services, jobs, posts] = await Promise.all([
         fetchTrainings(),
         fetchPublishedEvents(),
+        fetchPublishedEvents({ includePast: true }),
         fetchServices(),
         fetchJobs(),
         fetchPosts(),
@@ -100,6 +107,16 @@ export default function HomePage() {
           writtenByName: p.writtenByName || undefined,
         })),
         trainingCount: trainings.length,
+        // Newest events first, then programme photos — whatever has a picture.
+        slides: [
+          ...[...allEvents]
+            .sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate))
+            .map(toEventCardData)
+            .filter((e) => e.image)
+            .map((e) => ({ src: e.image, caption: e.title })),
+          ...trainings.filter((t) => t.image).map((t) => ({ src: t.image, caption: t.title })),
+        ].slice(0, 8),
+        calendarEvents: events.map(toEventCardData),
       });
     })();
     return () => {
@@ -137,7 +154,7 @@ export default function HomePage() {
   const blogCopy = contentFor<ListContent>("blog");
 
   const sectionNodes: Partial<Record<LandingSectionKey, ReactNode>> = {
-    hero: <HeroSection content={hero} variant={variantFor("hero")} trainingCount={data.trainingCount} />,
+    hero: <HeroSection content={hero} variant={variantFor("hero")} trainingCount={data.trainingCount} slides={data.slides} />,
     stats: <StatsSection content={stats} variant={variantFor("stats")} />,
     pillars: <PillarsSection content={pillars} variant={variantFor("pillars")} />,
     trainings:
@@ -176,7 +193,12 @@ export default function HomePage() {
         />
       </Helmet>
       {order.map((key) => (
-        <Fragment key={key}>{sectionNodes[key]}</Fragment>
+        <Fragment key={key}>
+          {key === "cta" && <CalendarSection events={data.calendarEvents} />}
+          {sectionNodes[key]}
+          {key === "hero" && <DailyTip />}
+          {key === "hero" && <TodoPanel />}
+        </Fragment>
       ))}
     </MarketingShell>
   );

@@ -81,5 +81,5 @@ export const SITE = {
   email: "hello@singadvisor.com",
   phone: "+65 8000 0000",
   whatsapp: "6580000000",
-  address: "3 Tampines Grande, Singapore 528733",
+  address: "2 Kallang Avenue, #08-16, CT Hub, Singapore 339407",
 } as const;

@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { SiteSearch } from "@/components/site/SiteSearch";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { fetchLandingSections } from "@/lib/landing-client";
@@ -148,6 +149,7 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
+          <SiteSearch onNavigate={() => setOpen(false)} />
           <ThemeToggle />
           {/* Wrapped rather than putting `hidden sm:inline-flex` on the button:
               the button's own base class already sets `inline-flex`, and which

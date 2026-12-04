@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChatAssistant } from "@/components/site/ChatAssistant";
 import { Footer } from "@/components/site/Footer";
 import { Navbar } from "@/components/site/Navbar";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
@@ -14,6 +15,7 @@ export default function MarketingShell({ children }: { children: ReactNode }) {
       </main>
       <Footer />
       <WhatsAppButton />
+      <ChatAssistant />
     </div>
   );
 }

@@ -395,7 +395,7 @@ export function toEventCardData(event: EventRow) {
     title: event.title,
     summary: event.summary,
     image: withEventshUrl(event.image),
-    venue: event.venue,
+    venue: event.venue || event.address,
     startDate: event.startDate,
     endDate: event.endDate,
     speakers: event.speakers,
