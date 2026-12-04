@@ -1,4 +1,7 @@
-import { Body, Controller, HttpException, HttpStatus, Ip, Post } from '@nestjs/common';
+import { Body, Controller, HttpException, HttpStatus, Ip, NotFoundException, Post } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { HomeConfig, HomeConfigDocument } from '../homepage/entities/home-config.entity';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { AssistantService } from './assistant.service';
@@ -29,10 +32,16 @@ const MAX_PER_WINDOW = 12;
 export class AssistantController {
   private readonly hits = new Map<string, number[]>();
 
-  constructor(private readonly service: AssistantService) {}
+  constructor(
+    private readonly service: AssistantService,
+    @InjectModel(HomeConfig.name) private readonly config: Model<HomeConfigDocument>,
+  ) {}
 
   @Post('chat')
-  chat(@Ip() ip: string, @Body() dto: ChatDto) {
+  async chat(@Ip() ip: string, @Body() dto: ChatDto) {
+    // Switched off in Settings -> Homepage: behave as if the assistant does not exist.
+    const cfg = await this.config.findOne({ key: 'singleton' }, { chatEnabled: 1 }).lean().exec();
+    if (!cfg?.chatEnabled) throw new NotFoundException();
     const now = Date.now();
     const recent = (this.hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
     if (recent.length >= MAX_PER_WINDOW) {

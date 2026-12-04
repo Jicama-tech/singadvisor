@@ -9,6 +9,8 @@ export type HomeConfig = {
   weeklyHours: number[][];
   daysOff: string[];
   windowDays: number;
+  /** Whether the floating chat assistant is shown. Off until switched on in Settings -> Homepage. */
+  chatEnabled: boolean;
 };
 
 export const DEFAULT_HOME_CONFIG: HomeConfig = {
@@ -17,6 +19,7 @@ export const DEFAULT_HOME_CONFIG: HomeConfig = {
   weeklyHours: [[10, 11, 14, 15, 16], [10, 11, 14, 15, 16], [10, 11, 14, 15, 16], [10, 11, 14, 15, 16], [10, 11, 14, 15, 16], [], []],
   daysOff: [],
   windowDays: 45,
+  chatEnabled: false,
 };
 
 export async function fetchHomeConfig(): Promise<HomeConfig> {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
+import { fetchHomeConfig } from "@/lib/homeConfig";
 import { cn } from "@/lib/utils";
 
 type Turn = { role: "user" | "assistant"; content: string; links?: { label: string; href: string }[] };
@@ -14,11 +15,21 @@ const QUICK = ["What trainings do you offer?", "How do I book a consultation?", 
 /** Floating chat assistant. Sits above the WhatsApp button. History lives in
  * component state only — closing the tab ends the conversation. */
 export function ChatAssistant() {
+  /** Hidden until the admin has switched it on (Settings -> Homepage); a failed fetch keeps it hidden. */
+  const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([GREETING]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchHomeConfig().then((c) => !cancelled && setEnabled(c.chatEnabled));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -56,6 +67,8 @@ export function ChatAssistant() {
     e.preventDefault();
     void send(draft);
   }
+
+  if (!enabled) return null;
 
   return (
     <>

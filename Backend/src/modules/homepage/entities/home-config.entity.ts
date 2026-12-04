@@ -29,6 +29,10 @@ export class HomeConfig {
 
   @Prop({ type: Number, default: 45 })
   windowDays!: number;
+
+  /** The floating chat assistant. Off until an admin switches it on. */
+  @Prop({ type: Boolean, default: false })
+  chatEnabled!: boolean;
 }
 
 export const HomeConfigSchema = SchemaFactory.createForClass(HomeConfig);
