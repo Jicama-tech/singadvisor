@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { OperatorsPanel } from "@/components/admin/OperatorsPanel";
 import { WhatsappPanel } from "@/components/admin/WhatsappPanel";
 import { ProfilePanel } from "@/components/admin/ProfilePanel";
+import { HomepagePanel } from "@/components/admin/HomepagePanel";
 import { AboutPanel } from "@/components/admin/AboutPanel";
 
 /**
@@ -405,6 +406,7 @@ export default function AdminSettings() {
           <TabsTrigger value="email">Email</TabsTrigger>
           <TabsTrigger value="contact">Contact</TabsTrigger>
           <TabsTrigger value="about">About</TabsTrigger>
+          <TabsTrigger value="homepage">Homepage</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
           <TabsTrigger value="operators">Operators</TabsTrigger>
         </TabsList>
@@ -863,6 +865,10 @@ export default function AdminSettings() {
             <p className="text-sm text-[var(--text-muted)]">Loading…</p>
           </Panel>
         )}
+      </TabsContent>
+
+      <TabsContent value="homepage">
+        <HomepagePanel onMessage={setMessage} onError={setError} />
       </TabsContent>
 
       <TabsContent value="operators">
