@@ -1,4 +1,15 @@
-import { IsString, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+
+class HeroSlideDto {
+  @IsString()
+  @MaxLength(300)
+  src!: string;
+
+  @IsString()
+  @MaxLength(160)
+  caption!: string;
+}
 
 export class UpdateHeroSectionDto {
   @IsString()
@@ -42,4 +53,13 @@ export class UpdateHeroSectionDto {
   @IsString()
   @MinLength(1)
   posterSrc!: string;
+
+  /** Photos for the slideshow on the right of the hero. Optional: none means
+   * the site falls back to recent event photos. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => HeroSlideDto)
+  slides?: HeroSlideDto[];
 }
