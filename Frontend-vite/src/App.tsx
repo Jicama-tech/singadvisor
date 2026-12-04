@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 
 /**
@@ -62,9 +62,22 @@ const NewsletterDetail = lazy(() => import("@/pages/public/NewsletterDetail"));
 const NotFoundPage = lazy(() => import("@/pages/public/NotFoundPage"));
 
 
+/** Opening a page from a link starts it at the top, like a normal site. Without
+ * this the SPA keeps the previous page's scroll offset, so clicking a menu or
+ * footer link dropped you part-way down the new page. Pure `#anchor` changes
+ * are left to the browser. */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
+}
+
 export default function App() {
   return (
     <Suspense fallback={<LoadingScreen />}>
+      <ScrollToTop />
       <Routes>
         {/* ---- public marketing site -------------------------------------- */}
         <Route path="/" element={<HomePage />} />
