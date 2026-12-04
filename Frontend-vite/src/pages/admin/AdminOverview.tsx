@@ -66,8 +66,7 @@ export default function AdminOverview() {
         description="Everything the site publishes, everything people have sent in, and what the event platform reports."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Trainings" value={stats ? String(stats.trainings) : "—"} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile label="Events" value={stats ? String(stats.events) : "—"} />
         <StatTile label="Consultancy services" value={stats ? String(stats.consultancyServices) : "—"} />
         <StatTile label="Blog posts" value={stats ? String(stats.posts) : "—"} />
@@ -125,7 +124,6 @@ export default function AdminOverview() {
         // same keys the sidebar uses); admins see all of them.
         const allowed = user.tabs;
         const links = [
-          ["/admin/trainings/new", "New training", "trainings"],
           ["/admin/events/new", "New event", "events"],
           ["/admin/consultancy/new", "New consultancy service", "consultancy"],
           ["/admin/careers/new", "New job posting", "careers"],
