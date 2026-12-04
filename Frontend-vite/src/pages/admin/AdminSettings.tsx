@@ -804,7 +804,7 @@ export default function AdminSettings() {
                       name="officeAddress"
                       required
                       defaultValue={settings.officeAddress}
-                      placeholder="3 Tampines Grande, Singapore 528733"
+                      placeholder="2 Kallang Avenue, #08-16, CT Hub, Singapore 339407"
                       className="max-w-md"
                     />
                   </Field>

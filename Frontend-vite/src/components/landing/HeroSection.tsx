@@ -2,16 +2,20 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { withBasePath } from "@/lib/base-path";
 import { withBackendUrl } from "@/lib/media-url";
+import { HeroSlideshow, type Slide } from "@/components/home/HeroSlideshow";
 import type { HeroContent, LandingVariant } from "@/lib/landing-client";
 
 export function HeroSection({
   content,
   variant,
   trainingCount,
+  slides = [],
 }: {
   content: HeroContent;
   variant: LandingVariant;
   trainingCount: number;
+  /** Photos for the right-hand slideshow; the column is omitted when empty. */
+  slides?: Slide[];
 }) {
   const primaryLabel = content.primaryCtaLabel.replace("{count}", String(trainingCount));
 
@@ -126,6 +130,8 @@ export function HeroSection({
               </div>
             </div>
 
+            <div className="flex flex-col gap-4">
+            <HeroSlideshow slides={slides} />
             <div className="rounded-[var(--radius-card)] border border-white/15 bg-white/10 p-7 backdrop-blur-lg shadow-[var(--shadow-lift)]">
               <p className="font-[family-name:var(--font-display)] text-5xl font-semibold text-white">
                 {trainingCount}+
@@ -133,6 +139,7 @@ export function HeroSection({
               <p className="mt-2 text-sm text-white/70">
                 Live programmes ready to book this month
               </p>
+            </div>
             </div>
           </div>
         </div>
@@ -163,6 +170,7 @@ export function HeroSection({
       </div>
 
       <div className="container-page relative pb-24 pt-10 md:pb-36 md:pt-14">
+        <div className={slides.length > 0 ? "grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]" : ""}>
         <div className="max-w-2xl animate-[var(--animate-fade-up)]">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/20 backdrop-blur">
             <Icon name="map-pin" size={14} />
@@ -192,6 +200,8 @@ export function HeroSection({
               {content.secondaryCtaLabel}
             </ButtonLink>
           </div>
+        </div>
+        <HeroSlideshow slides={slides} />
         </div>
       </div>
     </section>
