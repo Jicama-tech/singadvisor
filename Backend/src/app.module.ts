@@ -26,7 +26,6 @@ import { RegistrationsModule } from './modules/registrations/registrations.modul
 import { MembershipsModule } from './modules/memberships/memberships.module';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { HomepageModule } from './modules/homepage/homepage.module';
-import { TodosModule } from './modules/todos/todos.module';
 import { AiModule } from './modules/ai/ai.module';
 import { ContactMessagesModule } from './modules/contact-messages/contact-messages.module';
 import { SubscribersModule } from './modules/subscribers/subscribers.module';
@@ -83,7 +82,6 @@ import { CourseContentModule } from './modules/course-content/course-content.mod
     MembershipsModule,
     WhatsappModule,
     ContactMessagesModule,
-    TodosModule,
     HomepageModule,
     AiModule,
     SubscribersModule,

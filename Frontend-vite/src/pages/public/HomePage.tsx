@@ -10,7 +10,6 @@ import { PillarsSection } from "@/components/landing/PillarsSection";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { TrainingsSection } from "@/components/landing/TrainingsSection";
 import { CalendarSection } from "@/components/home/CalendarSection";
-import { TodoPanel } from "@/components/home/TodoPanel";
 import { fetchHomeConfig, type HomeConfig } from "@/lib/homeConfig";
 import { withBackendUrl } from "@/lib/media-url";
 import type { Slide } from "@/components/home/HeroSlideshow";
@@ -204,7 +203,6 @@ export default function HomePage() {
         <Fragment key={key}>
           {key === "cta" && <CalendarSection events={data.calendarEvents} config={data.home} />}
           {sectionNodes[key]}
-          {key === "hero" && <TodoPanel />}
         </Fragment>
       ))}
     </MarketingShell>
