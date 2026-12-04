@@ -120,7 +120,10 @@ export function Navbar() {
         <ul className="hidden items-center gap-1 lg:flex">
           {visibleNav.map((item) => {
             const className = cn(
-              "relative rounded-full px-4 py-2 text-[0.9375rem] font-medium transition-colors",
+              // inline-block: an inline link's padding box is the text line, so the
+              // absolutely-positioned active underline below knocked the active
+              // item out of line with its neighbours.
+              "relative inline-block rounded-full px-4 py-2 text-[0.9375rem] font-medium leading-6 transition-colors",
               isActive(item.href)
                 ? "text-[var(--accent)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
