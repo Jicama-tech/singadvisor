@@ -12,6 +12,8 @@ import { TrainingsSection } from "@/components/landing/TrainingsSection";
 import { CalendarSection } from "@/components/home/CalendarSection";
 import { DailyTip } from "@/components/home/DailyTip";
 import { TodoPanel } from "@/components/home/TodoPanel";
+import { fetchHomeConfig, type HomeConfig } from "@/lib/homeConfig";
+import { withBackendUrl } from "@/lib/media-url";
 import type { Slide } from "@/components/home/HeroSlideshow";
 import { BlogSection } from "@/components/landing/BlogSection";
 import { fetchPublishedEvents, toEventCardData } from "@/lib/events-client";
@@ -43,6 +45,7 @@ type HomeData = {
   trainingCount: number;
   slides: Slide[];
   calendarEvents: EventCardData[];
+  home: HomeConfig;
 };
 
 export default function HomePage() {
@@ -55,7 +58,8 @@ export default function HomePage() {
       const take = (key: LandingSectionKey, fallback: number) =>
         (sections.find((s) => s.key === key)?.content as ListContent | undefined)?.take ?? fallback;
 
-      const [trainings, events, allEvents, services, jobs, posts] = await Promise.all([
+      const [home, trainings, events, allEvents, services, jobs, posts] = await Promise.all([
+        fetchHomeConfig(),
         fetchTrainings(),
         fetchPublishedEvents(),
         fetchPublishedEvents({ includePast: true }),
@@ -108,7 +112,9 @@ export default function HomePage() {
         })),
         trainingCount: trainings.length,
         // Newest events first, then programme photos — whatever has a picture.
-        slides: [
+        home,
+        // Photos the admin chose win; with none chosen, fall back to event/programme photos.
+        slides: home.slides.length > 0 ? home.slides.map((x) => ({ src: withBackendUrl(x.src), caption: x.caption })) : [
           ...[...allEvents]
             .sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate))
             .map(toEventCardData)
@@ -194,9 +200,9 @@ export default function HomePage() {
       </Helmet>
       {order.map((key) => (
         <Fragment key={key}>
-          {key === "cta" && <CalendarSection events={data.calendarEvents} />}
+          {key === "cta" && <CalendarSection events={data.calendarEvents} config={data.home} />}
           {sectionNodes[key]}
-          {key === "hero" && <DailyTip />}
+          {key === "hero" && <DailyTip tips={data.home.tips} />}
           {key === "hero" && <TodoPanel />}
         </Fragment>
       ))}

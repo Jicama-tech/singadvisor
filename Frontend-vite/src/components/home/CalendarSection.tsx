@@ -1,16 +1,13 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
 import { PhoneField } from "@/components/ui/PhoneField";
 import { Section, SectionHeader } from "@/components/ui/Section";
 import { Input } from "@/components/ui/Field";
 import { cn, formatTimeRange } from "@/lib/utils";
+import { fetchTakenSlots, type HomeConfig } from "@/lib/homeConfig";
 import type { EventCardData } from "@/components/cards/EventCard";
 
-/** Consultation hours with Mr Venkat, Singapore time. Weekdays only; the
- * start of each hourly slot. Change here to change what visitors can pick. */
-const SLOT_HOURS = [10, 11, 14, 15, 16];
-const BOOKING_WINDOW_DAYS = 45;
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -18,14 +15,16 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const slotLabel = (h: number) => `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? "pm" : "am"}`;
 
-function bookable(day: Date, today: Date): boolean {
-  const dow = day.getDay();
-  if (dow === 0 || dow === 6) return false;
-  const diff = Math.floor((day.getTime() - today.getTime()) / 86_400_000);
-  return diff >= 1 && diff <= BOOKING_WINDOW_DAYS;
+/** Hours offered on a day (before subtracting held slots): the admin's weekly
+ * hours, nothing on a day off, and only from tomorrow to the booking window. */
+function hoursFor(day: Date, today: Date, cfg: HomeConfig): number[] {
+  const diff = Math.round((day.getTime() - today.getTime()) / 86_400_000);
+  if (diff < 1 || diff > cfg.windowDays) return [];
+  if (cfg.daysOff.includes(keyOf(day))) return [];
+  return cfg.weeklyHours[(day.getDay() + 6) % 7] ?? [];
 }
 
-export function CalendarSection({ events }: { events: EventCardData[] }) {
+export function CalendarSection({ events, config }: { events: EventCardData[]; config: HomeConfig }) {
   const today = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -35,6 +34,20 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
   const [selected, setSelected] = useState<Date | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
   const [state, setState] = useState<{ pending: boolean; error: string; done: boolean }>({ pending: false, error: "", done: false });
+
+  /** "YYYY-MM-DD|hour" keys already requested by someone else. */
+  const [taken, setTaken] = useState<Set<string>>(new Set());
+  const [refresh, setRefresh] = useState(0);
+  const takenFrom = keyOf(today);
+  useEffect(() => {
+    let cancelled = false;
+    const to = new Date(today);
+    to.setDate(to.getDate() + config.windowDays);
+    void fetchTakenSlots(takenFrom, keyOf(to)).then((s) => !cancelled && setTaken(s));
+    return () => {
+      cancelled = true;
+    };
+  }, [takenFrom, today, config.windowDays, refresh]);
 
   const byDay = useMemo(() => {
     const map = new Map<string, EventCardData[]>();
@@ -59,7 +72,8 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
   ];
 
   const selectedEvents = selected ? byDay.get(keyOf(selected)) ?? [] : [];
-  const canBook = !!selected && bookable(selected, today);
+  const freeHours = selected ? hoursFor(selected, today, config).filter((h) => !taken.has(`${keyOf(selected)}|${h}`)) : [];
+  const canBook = freeHours.length > 0;
 
   async function submit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -69,25 +83,30 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
     const email = String(form.get("email") ?? "").trim();
     const phone = String(form.get("phone") ?? "").trim();
     const topic = String(form.get("topic") ?? "").trim();
-    const when = `${selected.toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${slotLabel(slot)} (Singapore time)`;
     setState({ pending: true, error: "", done: false });
     try {
-      const res = await fetch(`${__API_URL__}/contact-messages`, {
+      const res = await fetch(`${__API_URL__}/consultations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          date: keyOf(selected),
+          hour: slot,
           name,
           email,
           ...(phone ? { phone } : {}),
-          subject: "Consultation booking request",
-          message: `Requested consultation with Mr Venkat: ${when}.${topic ? `\n\nAbout: ${topic}` : ""}`,
+          ...(topic ? { topic } : {}),
         }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
         const msg = Array.isArray(body?.message) ? body?.message[0] : body?.message;
+        if (res.status === 409) {
+          setSlot(null);
+          setRefresh((n) => n + 1);
+        }
         throw new Error(msg || "We could not send your request.");
       }
+      setRefresh((n) => n + 1);
       setState({ pending: false, error: "", done: true });
     } catch (err) {
       setState({ pending: false, error: err instanceof Error ? err.message : "We could not send your request.", done: false });
@@ -124,7 +143,7 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
               if (!d) return <span key={`b${i}`} />;
               const k = keyOf(d);
               const has = byDay.has(k);
-              const open = bookable(d, today);
+              const open = hoursFor(d, today, config).some((h) => !taken.has(`${k}|${h}`));
               const isSel = selected && keyOf(selected) === k;
               return (
                 <button
@@ -182,7 +201,7 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
                 <p className="text-sm text-[var(--text-muted)]">No events on this day.</p>
               )}
 
-              {canBook ? (
+              {canBook || state.done ? (
                 state.done ? (
                   <div className="rounded-xl bg-[var(--accent-soft)] p-4 text-sm text-[var(--accent-on-soft)]" role="status">
                     <p className="font-semibold">Request sent.</p>
@@ -192,7 +211,7 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
                   <form onSubmit={submit} className="flex flex-col gap-3">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">Consult Mr Venkat — pick a time</p>
                     <div className="flex flex-wrap gap-2" role="group" aria-label="Available times">
-                      {SLOT_HOURS.map((h) => (
+                      {freeHours.map((h) => (
                         <button key={h} type="button" onClick={() => setSlot(h)} aria-pressed={slot === h} className={cn("rounded-full border px-3.5 py-1.5 text-sm transition-colors", slot === h ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border-strong)] hover:border-[var(--accent)]")}>
                           {slotLabel(h)}
                         </button>
@@ -215,7 +234,7 @@ export function CalendarSection({ events }: { events: EventCardData[] }) {
                 )
               ) : (
                 <p className="text-sm text-[var(--text-muted)]">
-                  Consultations are on weekdays, from tomorrow up to {BOOKING_WINDOW_DAYS} days ahead. Pick another day, or{" "}
+                  No consultation times are open on this day (they run from tomorrow, up to {config.windowDays} days ahead). Pick another day, or{" "}
                   <Link to="/contact" className="text-[var(--accent)] underline-offset-2 hover:underline">send an enquiry</Link>.
                 </p>
               )}

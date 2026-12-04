@@ -36,6 +36,8 @@ export function TodoPanel() {
   const [items, setItems] = useState<Todo[] | null>(null);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
+  /** Things the member has started for real (unpaid or unconfirmed enrolments), read from their records. */
+  const [pending, setPending] = useState<{ title: string; href: string }[]>([]);
 
   const signOut = useCallback(() => {
     clearMemberCredential();
@@ -57,6 +59,17 @@ export function TodoPanel() {
       cancelled = true;
     };
   }, [credential, signOut]);
+
+  useEffect(() => {
+    if (!credential) return;
+    let cancelled = false;
+    api<{ title: string; href: string }[]>(credential, "/unfinished")
+      .then((rows) => !cancelled && setPending(rows))
+      .catch(() => !cancelled && setPending([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [credential]);
 
   if (!credential) {
     if (!googleSignInConfigured(clientId)) return null;
@@ -140,6 +153,22 @@ export function TodoPanel() {
             <Icon name="plus" size={18} />
           </button>
         </form>
+
+        {pending.length > 0 && (
+          <div className="mt-5 rounded-xl bg-[var(--accent-soft)] p-4">
+            <p className="text-sm font-semibold text-[var(--accent-on-soft)]">Pick up where you left off</p>
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {pending.map((p) => (
+                <li key={p.title} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0 text-[var(--text-primary)]">{p.title}</span>
+                  <Link to={p.href} className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--accent)] hover:underline">
+                    Continue <Icon name="arrow-right" size={14} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {error && <p className="mt-3 text-sm text-[var(--danger,#d6453d)]" role="alert">{error}</p>}
 

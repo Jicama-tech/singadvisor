@@ -13,6 +13,11 @@ export class TodosController {
     return this.service.list(cred);
   }
 
+  @Get('unfinished')
+  unfinished(@Headers('x-member-credential') cred?: string) {
+    return this.service.unfinished(cred);
+  }
+
   @Post()
   create(@Headers('x-member-credential') cred: string | undefined, @Body() dto: CreateTodoDto) {
     return this.service.create(cred, dto);

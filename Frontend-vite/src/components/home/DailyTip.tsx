@@ -15,20 +15,22 @@ const TIPS = [
   "Joining a programme with others makes it far likelier you finish it.",
 ];
 
-export function tipForToday(now = new Date()): string {
+export function tipForToday(now = new Date(), tips: string[] = TIPS): string {
   const sg = new Date(now.getTime() + (8 * 60 + now.getTimezoneOffset()) * 60_000);
   const day = Math.floor(Date.UTC(sg.getFullYear(), sg.getMonth(), sg.getDate()) / 86_400_000);
-  return TIPS[day % TIPS.length];
+  return tips[day % tips.length];
 }
 
-export function DailyTip() {
+/** `tips` from the admin; empty falls back to the built-in list. */
+export function DailyTip({ tips }: { tips?: string[] }) {
+  const list = tips && tips.length > 0 ? tips : TIPS;
   return (
     <aside aria-label="Tip of the day" className="border-y border-[var(--border-subtle)] bg-[var(--accent-soft)]">
       <div className="container-page flex items-center gap-3 py-4 text-sm md:justify-center md:text-base">
         <Icon name="sparkles" size={18} className="shrink-0 text-[var(--accent-on-soft)]" />
         <p className="text-[var(--accent-on-soft)]">
           <span className="font-semibold">Tip of the day · </span>
-          <span className="italic">“{tipForToday()}”</span>
+          <span className="italic">“{tipForToday(new Date(), list)}”</span>
         </p>
       </div>
     </aside>

@@ -92,8 +92,37 @@ export function SiteSearch({ onNavigate }: { onNavigate?: () => void }) {
     } else navigate(entry.href);
   }
 
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") setOpen(false);
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((a) => Math.min(a + 1, results.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((a) => Math.max(a - 1, 0));
+    } else if (e.key === "Enter" && results[active]) go(results[active]);
+  };
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setQuery(e.target.value);
+    setActive(0);
+    setOpen(true);
+  };
+
   return (
     <div ref={box} className="relative">
+      {/* Wide screens: an always-visible search bar. Narrower: the icon below. */}
+      <div className="relative hidden xl:block">
+        <Icon name="search" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <input
+          value={query}
+          onChange={onChange}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKey}
+          placeholder="Search…"
+          aria-label="Search the site"
+          className="h-10 w-48 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-sunken)] pl-9 pr-3 text-sm outline-none transition-all focus:w-64 focus:border-[var(--accent)]"
+        />
+      </div>
       <button
         type="button"
         onClick={() => {
@@ -102,33 +131,21 @@ export function SiteSearch({ onNavigate }: { onNavigate?: () => void }) {
         }}
         aria-label="Search the site"
         aria-expanded={open}
-        className="grid h-10 w-10 place-items-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text-primary)]"
+        className="grid h-10 w-10 place-items-center rounded-full xl:hidden text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text-primary)]"
       >
         <Icon name="search" size={18} />
       </button>
 
       {open && (
-        <div className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3 shadow-[var(--shadow-lift)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[26rem]">
+        <div className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3 shadow-[var(--shadow-lift)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[26rem] xl:top-11">
           <input
             ref={input}
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActive(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setOpen(false);
-              else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setActive((a) => Math.min(a + 1, results.length - 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActive((a) => Math.max(a - 1, 0));
-              } else if (e.key === "Enter" && results[active]) go(results[active]);
-            }}
+            onChange={onChange}
+            onKeyDown={onKey}
             placeholder="Search programmes, events, articles…"
             aria-label="Search"
-            className="h-11 w-full rounded-xl border border-[var(--border-strong)] bg-transparent px-3.5 text-sm outline-none focus:border-[var(--accent)]"
+            className="h-11 w-full rounded-xl border border-[var(--border-strong)] bg-transparent px-3.5 text-sm outline-none focus:border-[var(--accent)] xl:hidden"
           />
           <div className="mt-2 max-h-80 overflow-y-auto" role="listbox" aria-label="Search results">
             {query.trim() === "" ? (
