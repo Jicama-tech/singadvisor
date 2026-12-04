@@ -64,6 +64,7 @@ export function HomepagePanel({ onMessage, onError }: { onMessage: (m: string) =
           weeklyHours: cfg.weeklyHours,
           daysOff: cfg.daysOff,
           windowDays: cfg.windowDays,
+          chatEnabled: cfg.chatEnabled,
         }),
       });
       if (!res.ok) {
@@ -99,6 +100,15 @@ export function HomepagePanel({ onMessage, onError }: { onMessage: (m: string) =
 
   return (
     <div className="flex flex-col gap-6">
+      <Panel className="p-6">
+        <h2 className="text-lg">Chat assistant</h2>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">The floating “Ask SingAdvisor” button on every public page. Off hides the button and stops the assistant answering.</p>
+        <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" checked={cfg.chatEnabled} onChange={(e) => setCfg((c) => ({ ...c, chatEnabled: e.target.checked }))} className="h-4 w-4 accent-[var(--accent)]" />
+          Show the chat assistant
+        </label>
+      </Panel>
+
       <Panel className="p-6">
         <h2 className="text-lg">Tip of the day bar</h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">One per line. The bar across the top of every page shows a different one each day, cycling through the list. Leave empty to use the built-in tips.</p>

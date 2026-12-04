@@ -37,6 +37,7 @@ export class HomepageService {
       weeklyHours: c?.weeklyHours?.length === 7 ? c.weeklyHours : DEFAULT_WEEKLY_HOURS,
       daysOff: c?.daysOff ?? [],
       windowDays: c?.windowDays ?? 45,
+      chatEnabled: c?.chatEnabled ?? false,
     };
   }
 
@@ -55,6 +56,7 @@ export class HomepageService {
     }
     if (dto.daysOff) set.daysOff = [...new Set(dto.daysOff)].sort();
     if (dto.windowDays !== undefined) set.windowDays = dto.windowDays;
+    if (dto.chatEnabled !== undefined) set.chatEnabled = dto.chatEnabled;
     await this.config.updateOne({ key: 'singleton' }, { $set: set, $setOnInsert: { key: 'singleton' } }, { upsert: true }).exec();
     return this.getConfig();
   }

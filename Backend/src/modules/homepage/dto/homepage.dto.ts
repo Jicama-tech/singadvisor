@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 
 class SlideDto {
@@ -24,6 +24,9 @@ export class SaveHomeConfigDto {
 
   @IsOptional() @IsInt() @Min(1) @Max(180)
   windowDays?: number;
+
+  @IsOptional() @IsBoolean()
+  chatEnabled?: boolean;
 }
 
 export class CreateConsultationDto {
