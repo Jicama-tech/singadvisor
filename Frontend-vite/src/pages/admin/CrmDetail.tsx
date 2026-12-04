@@ -382,22 +382,10 @@ export default function CrmDetail() {
                         className="rounded-xl border border-[var(--border-subtle)] p-3"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          {/* A null slug means the programme has been deleted —
-                              TrainingsService.remove leaves its registrations and
-                              enrolments pointing at nothing, so there is no editor
-                              page left to link to. */}
-                          {course.slug ? (
-                            <Link
-                              to={`/admin/trainings/${course.trainingId}`}
-                              className="text-sm font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
-                            >
-                              {course.title}
-                            </Link>
-                          ) : (
-                            <span className="text-sm font-medium text-[var(--text-primary)]">
-                              {course.title}
-                            </span>
-                          )}
+                          {/* Trainings are managed in Gurukulam, so there is no editor page to link to. */}
+                          <span className="text-sm font-medium text-[var(--text-primary)]">
+                            {course.title}
+                          </span>
                           <div className="flex flex-wrap gap-1">
                             {course.enquiryCount > 0 && (
                               <Badge tone="neutral">

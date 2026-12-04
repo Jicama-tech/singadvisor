@@ -7,7 +7,6 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { isEventsDashboardRoute } from "@/components/admin/EventsNestedNav";
 import { isLandingDashboardRoute } from "@/components/admin/LandingNestedNav";
-import { isTrainingsDashboardRoute } from "@/components/admin/TrainingsNestedNav";
 import { useSidebarCollapse } from "@/hooks/useSidebarCollapse";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +19,6 @@ export type AdminCounts = {
 
 const CONTENT_NAV: { href: string; label: string; icon: IconName; tab: string }[] = [
   { href: "/admin/landing", label: "Landing page", icon: "layout", tab: "landing" },
-  { href: "/admin/trainings", label: "Trainings", icon: "sparkles", tab: "trainings" },
   { href: "/admin/events", label: "Events", icon: "calendar", tab: "events" },
   { href: "/admin/consultancy", label: "Consultancy", icon: "compass", tab: "consultancy" },
   { href: "/admin/careers", label: "Careers", icon: "briefcase", tab: "careers" },
@@ -89,7 +87,7 @@ export function AdminShell({
    * admin (owner/editor), who sees everything. */
   allowedTabs?: string[];
   /** Overrides the default content padding — pages that render their own
-   * secondary sidebar (EventsShell/LandingShell/TrainingsShell) pass "p-0" so the sidebar
+   * secondary sidebar (EventsShell/LandingShell) pass "p-0" so the sidebar
    * sits flush against the primary one instead of leaving a double-width
    * whitespace gutter; those shells pad their own columns internally. */
   mainClassName?: string;
@@ -124,8 +122,7 @@ export function AdminShell({
   // and is remembered across navigation.
   const autoCollapsed =
     isEventsDashboardRoute(pathname) ||
-    isLandingDashboardRoute(pathname) ||
-    isTrainingsDashboardRoute(pathname);
+    isLandingDashboardRoute(pathname);
   const [collapsed, toggleCollapsed] = useSidebarCollapse("admin-sidebar-collapsed", autoCollapsed);
 
   const nav = (

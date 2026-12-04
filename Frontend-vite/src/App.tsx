@@ -15,15 +15,6 @@ import LoadingScreen from "@/components/ui/LoadingScreen";
 const AdminLogin = lazy(() => import("@/pages/admin/AdminLogin"));
 const AdminLayout = lazy(() => import("@/components/admin/AdminLayout"));
 const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"));
-const TrainingsList = lazy(() => import("@/pages/admin/TrainingsList"));
-const TrainingEdit = lazy(() => import("@/pages/admin/TrainingEdit"));
-const FacilitatorsList = lazy(() => import("@/pages/admin/FacilitatorsList"));
-const FacilitatorEdit = lazy(() => import("@/pages/admin/FacilitatorEdit"));
-const CourseContentList = lazy(() => import("@/pages/admin/CourseContentList"));
-const CourseBuilder = lazy(() => import("@/pages/admin/CourseBuilder"));
-const CourseParticipantsList = lazy(() => import("@/pages/admin/CourseParticipantsList"));
-const CourseParticipants = lazy(() => import("@/pages/admin/CourseParticipants"));
-const FacilitatorRedirect = lazy(() => import("@/pages/admin/FacilitatorRedirect"));
 const ConsultancyList = lazy(() => import("@/pages/admin/ConsultancyList"));
 const MembershipPage = lazy(() => import("@/pages/public/MembershipPage"));
 const MembershipsList = lazy(() => import("@/pages/admin/MembershipsList"));
@@ -102,27 +93,6 @@ export default function App() {
           <Route index element={<AdminOverview />} />
           <Route path="landing" element={<LandingAdmin />} />
           <Route path="landing/:key" element={<LandingSectionEdit />} />
-          <Route path="trainings" element={<TrainingsList />} />
-          <Route path="trainings/new" element={<TrainingEdit />} />
-          {/* Literal child tabs BEFORE :id — the same rule (and the same bug
-              it prevents) as the events/* block below. `trainings/content/:id`,
-              `trainings/facilitators/:id` and `trainings/participants/:id` sit
-              at depth 3 and can never shadow `trainings/:id`; only the bare
-              literals need to precede it. */}
-          <Route path="trainings/facilitators" element={<FacilitatorsList />} />
-          <Route path="trainings/facilitators/new" element={<FacilitatorEdit />} />
-          <Route path="trainings/facilitators/:id" element={<FacilitatorEdit />} />
-          <Route path="trainings/content" element={<CourseContentList />} />
-          <Route path="trainings/content/:id" element={<CourseBuilder />} />
-          <Route path="trainings/participants" element={<CourseParticipantsList />} />
-          <Route path="trainings/participants/:id" element={<CourseParticipants />} />
-          <Route path="trainings/:id" element={<TrainingEdit />} />
-          {/* Facilitators moved under the Trainings nested nav; an old
-              bookmark would otherwise fall through to the public 404 (an
-              unmatched child under /admin means /admin itself doesn't match). */}
-          <Route path="facilitators" element={<Navigate to="/admin/trainings/facilitators" replace />} />
-          <Route path="facilitators/new" element={<Navigate to="/admin/trainings/facilitators/new" replace />} />
-          <Route path="facilitators/:id" element={<FacilitatorRedirect />} />
           <Route path="consultancy" element={<ConsultancyList />} />
           <Route path="consultancy/new" element={<ConsultancyEdit />} />
           <Route path="consultancy/:id" element={<ConsultancyEdit />} />
