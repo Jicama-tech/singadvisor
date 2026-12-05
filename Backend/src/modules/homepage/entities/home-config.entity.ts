@@ -18,18 +18,6 @@ export class HomeConfig {
   @Prop({ type: [String], default: [] })
   tips!: string[];
 
-  /** Bookable start hours (0-23) per weekday, index 0 = Monday ... 6 = Sunday.
-   * `null` (never saved) means the built-in weekday hours. */
-  @Prop({ type: [[Number]], default: undefined })
-  weeklyHours?: number[][];
-
-  /** Dates (YYYY-MM-DD) with no consultations. */
-  @Prop({ type: [String], default: [] })
-  daysOff!: string[];
-
-  @Prop({ type: Number, default: 45 })
-  windowDays!: number;
-
   /** The floating chat assistant. Off until an admin switches it on. */
   @Prop({ type: Boolean, default: false })
   chatEnabled!: boolean;

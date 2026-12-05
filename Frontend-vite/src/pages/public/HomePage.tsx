@@ -9,7 +9,7 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { PillarsSection } from "@/components/landing/PillarsSection";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { TrainingsSection } from "@/components/landing/TrainingsSection";
-import { CalendarSection } from "@/components/home/CalendarSection";
+import { tipForToday } from "@/components/home/DailyTip";
 import { fetchHomeConfig, type HomeConfig } from "@/lib/homeConfig";
 import { withBackendUrl } from "@/lib/media-url";
 import type { Slide } from "@/components/home/HeroSlideshow";
@@ -42,7 +42,6 @@ type HomeData = {
   posts: PostCardData[];
   trainingCount: number;
   slides: Slide[];
-  calendarEvents: EventCardData[];
   home: HomeConfig;
 };
 
@@ -123,7 +122,6 @@ export default function HomePage() {
             .map((e) => ({ src: e.image, caption: e.title })),
           ...trainings.filter((t) => t.image).map((t) => ({ src: t.image, caption: t.title })),
         ].slice(0, 8),
-        calendarEvents: events.map(toEventCardData),
       });
     })();
     return () => {
@@ -161,7 +159,7 @@ export default function HomePage() {
   const blogCopy = contentFor<ListContent>("blog");
 
   const sectionNodes: Partial<Record<LandingSectionKey, ReactNode>> = {
-    hero: <HeroSection content={hero} variant={variantFor("hero")} trainingCount={data.trainingCount} slides={data.slides} />,
+    hero: <HeroSection content={hero} variant={variantFor("hero")} trainingCount={data.trainingCount} slides={data.slides} tip={tipForToday(new Date(), data.home.tips.length > 0 ? data.home.tips : undefined)} />,
     stats: <StatsSection content={stats} variant={variantFor("stats")} />,
     pillars: <PillarsSection content={pillars} variant={variantFor("pillars")} />,
     trainings:
@@ -201,7 +199,6 @@ export default function HomePage() {
       </Helmet>
       {order.map((key) => (
         <Fragment key={key}>
-          {key === "cta" && <CalendarSection events={data.calendarEvents} config={data.home} />}
           {sectionNodes[key]}
         </Fragment>
       ))}

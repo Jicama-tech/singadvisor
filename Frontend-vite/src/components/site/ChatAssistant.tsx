@@ -10,7 +10,7 @@ const GREETING: Turn = {
   role: "assistant",
   content: "Hi! I can answer questions about our trainings, events, consultancy and membership, explain terms, or connect you with an adviser. What can I help with?",
 };
-const QUICK = ["What trainings do you offer?", "How do I book a consultation?", "Where is your office?"];
+const QUICK = ["What trainings do you offer?", "How can I speak to an adviser?", "Where is your office?"];
 
 /** Floating chat assistant. Sits above the WhatsApp button. History lives in
  * component state only — closing the tab ends the conversation. */

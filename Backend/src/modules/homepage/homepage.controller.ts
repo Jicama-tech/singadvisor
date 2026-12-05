@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Put, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { HomepageService } from './homepage.service';
-import { CreateConsultationDto, SaveHomeConfigDto, UpdateConsultationStatusDto } from './dto/homepage.dto';
+import { SaveHomeConfigDto, UpdateConsultationStatusDto } from './dto/homepage.dto';
 
 @Controller()
 export class HomepageController {
@@ -11,16 +11,6 @@ export class HomepageController {
   @Get('homepage/config')
   config() {
     return this.service.getConfig();
-  }
-
-  @Get('consultations/taken')
-  taken(@Query('from') from: string, @Query('to') to: string) {
-    return this.service.taken(from, to);
-  }
-
-  @Post('consultations')
-  book(@Body() dto: CreateConsultationDto) {
-    return this.service.book(dto);
   }
 
   // ── Admin ────────────────────────────────────────────────────────────
