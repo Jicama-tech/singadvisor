@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
 import { ContactForm } from "@/components/forms/ContactForm";
+import { EmailLink } from "@/components/ui/EmailLink";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { PageHero } from "@/components/ui/Section";
 import { SITE } from "@/lib/constants";
@@ -158,7 +159,14 @@ export default function ContactPage() {
                   <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
                     {c.label}
                   </p>
-                  {c.href ? (
+                  {c.label === "Email" && c.href ? (
+                    <EmailLink
+                      email={c.value}
+                      className="-my-1 inline-block py-1 font-medium text-[var(--text-primary)] transition-colors hover:text-[var(--accent)]"
+                    >
+                      {c.value}
+                    </EmailLink>
+                  ) : c.href ? (
                     <a
                       href={c.href}
                       target={c.href.startsWith("http") ? "_blank" : undefined}

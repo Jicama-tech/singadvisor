@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppImage as Image } from "@/components/ui/AppImage";
 import { Link } from "react-router-dom";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
+import { EmailLink } from "@/components/ui/EmailLink";
 import { Icon } from "@/components/ui/Icon";
 import { SITE } from "@/lib/constants";
 
@@ -142,13 +143,13 @@ export function Footer() {
             )}
             {settings?.contactEmailEnabled && settings.contactEmail && (
               <li>
-                <a
-                  href={`mailto:${settings.contactEmail}`}
+                <EmailLink
+                  email={settings.contactEmail}
                   className="flex items-center gap-2 transition-colors hover:text-[var(--accent)]"
                 >
                   <Icon name="mail" size={15} />
                   {settings.contactEmail}
-                </a>
+                </EmailLink>
               </li>
             )}
           </ul>
