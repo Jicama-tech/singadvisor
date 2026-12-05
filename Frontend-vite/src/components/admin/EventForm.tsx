@@ -1196,11 +1196,12 @@ export function EventForm({
                           defaultValue={values.endsAt ?? toLocalInput(event?.endDate)}
                         />
                       </Field>
-                      <Field label="Location" htmlFor="e-location" hint="City/area, e.g. Singapore.">
-                        <Input id="e-location" name="location" defaultValue={values.location ?? event?.location} />
-                      </Field>
-                      <Field label="Venue" htmlFor="e-venue" error={errors.venue}>
-                        <Input id="e-venue" name="venue" defaultValue={values.venue ?? event?.venue} />
+                      {/* One field, not two: the event platform stores a single
+                          "location", so a separate Location and Venue box
+                          overwrote each other on save (a blank Venue erased
+                          the Location). The street address has its own box. */}
+                      <Field label="Venue / location" htmlFor="e-venue" error={errors.venue} hint="Where it is held, e.g. CT Hub. Shown on the event card and page.">
+                        <Input id="e-venue" name="venue" defaultValue={values.venue ?? event?.venue ?? event?.location} />
                       </Field>
                     </div>
 

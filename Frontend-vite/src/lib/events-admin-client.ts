@@ -276,8 +276,9 @@ function toEventshPayload(input: EventInput): Record<string, unknown> {
 
   return {
     ...rest,
-    // venue -> location: a straight rename, eventsh's closest field.
-    location: venue ?? rest.location,
+    // venue -> location: a straight rename, eventsh's closest field. `||`, not
+    // `??`: a blank venue must not erase a location that is already set.
+    location: venue || rest.location,
     startDate: start.date,
     time: start.time,
     endDate: end.date,
