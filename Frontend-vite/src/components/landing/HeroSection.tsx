@@ -2,6 +2,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { withBasePath } from "@/lib/base-path";
 import { withBackendUrl } from "@/lib/media-url";
+import { HeroTip } from "@/components/home/HeroTip";
 import { HeroSlideshow, type Slide } from "@/components/home/HeroSlideshow";
 import type { HeroContent, LandingVariant } from "@/lib/landing-client";
 
@@ -10,12 +11,15 @@ export function HeroSection({
   variant,
   trainingCount,
   slides = [],
+  tip,
 }: {
   content: HeroContent;
   variant: LandingVariant;
   trainingCount: number;
   /** Photos for the right-hand slideshow; the column is omitted when empty. */
   slides?: Slide[];
+  /** Today's tip, scrolled along the bottom of the hero. Omitted in the admin preview. */
+  tip?: string;
 }) {
   const primaryLabel = content.primaryCtaLabel.replace("{count}", String(trainingCount));
 
@@ -71,7 +75,8 @@ export function HeroSection({
             </ButtonLink>
           </div>
         </div>
-      </section>
+        {tip && <HeroTip tip={tip} />}
+    </section>
     );
   }
 
@@ -143,7 +148,8 @@ export function HeroSection({
             </div>
           </div>
         </div>
-      </section>
+        {tip && <HeroTip tip={tip} />}
+    </section>
     );
   }
 
@@ -204,6 +210,7 @@ export function HeroSection({
         <HeroSlideshow slides={slides} />
         </div>
       </div>
+      {tip && <HeroTip tip={tip} />}
     </section>
   );
 }

@@ -12,7 +12,6 @@ const PAGES: Entry[] = [
   { kind: "Page", title: "Newsletter", text: "issues subscribe", href: "/newsletter" },
   { kind: "Page", title: "About us", text: "who we are team", href: "/about" },
   { kind: "Page", title: "Contact", text: "call back email whatsapp address office", href: "/contact" },
-  { kind: "Page", title: "Book a consultation", text: "calendar venkat appointment", href: "/#calendar" },
 ];
 
 function score(e: Entry, terms: string[]): number {
