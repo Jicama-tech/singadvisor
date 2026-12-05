@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { Marquee } from "@/components/ui/Marquee";
 import { tipForToday } from "@/components/home/DailyTip";
 import { fetchHomeConfig } from "@/lib/homeConfig";
 
@@ -11,8 +12,8 @@ const today = () => new Date().toISOString().slice(0, 10);
  * and the bar popped in late, shoving the page down. */
 let cachedTips: string[] | null = null;
 
-/** A slim bar across the very top of every public page carrying the tip of the
- * day (edited in Settings -> Homepage). A visitor can close it; it stays closed
+/** A slim bar across the very top of every public page, scrolling the tip of the
+ * day right to left (edited in Settings -> Homepage). A visitor can close it; it stays closed
  * until the next day's tip. */
 export function AnnouncementBar() {
   // Rendered from the first paint (built-in tips until the admin's arrive), so
@@ -42,10 +43,15 @@ export function AnnouncementBar() {
 
   return (
     <div role="region" aria-label="Tip of the day" className="relative bg-[var(--accent)] text-white">
-      <p className="container-page flex min-h-10 items-center justify-center gap-2 py-2 pr-10 text-center text-sm">
-        <Icon name="sparkles" size={15} className="hidden shrink-0 sm:block" />
-        <span><span className="font-semibold">Tip of the day:</span> <span className="italic">“{tip}”</span></span>
-      </p>
+      {/* Scrolls right to left, endlessly; pauses on hover and stands still for
+          visitors who ask for reduced motion (both handled by Marquee's CSS). */}
+      <Marquee className="min-h-10 pr-10" speed={60} ariaLabel={`Tip of the day: ${tip}`}>
+        <span className="flex shrink-0 items-center gap-2 whitespace-nowrap px-10 py-2 text-sm">
+          <Icon name="sparkles" size={15} className="shrink-0" />
+          <span className="font-semibold">Tip of the day:</span>
+          <span className="italic">“{tip}”</span>
+        </span>
+      </Marquee>
       <button
         type="button"
         aria-label="Close tip"
