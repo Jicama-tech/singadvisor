@@ -37,6 +37,11 @@ export type AboutContent = {
   teamTitle: string;
   ctaTitle: string;
   ctaBody: string;
+  /** Photos on the page (a path; the shipped ones by default). */
+  storyImage1: string;
+  storyImage2: string;
+  missionImage: string;
+  visionImage: string;
 };
 
 export type AboutKey = keyof AboutContent;
@@ -84,6 +89,10 @@ export const ABOUT_DEFAULTS: AboutContent = {
   ctaTitle: "Want to work with us — or for us?",
   ctaBody:
     "Clients, participants and candidates all start the same way: tell us what you are trying to change.",
+  storyImage1: "/Images/Trainingimgae/who1.webp",
+  storyImage2: "/Images/Trainingimgae/traing.jpg",
+  missionImage: "/Images/Trainingimgae/mission.jpg",
+  visionImage: "/Images/Trainingimgae/vision.jpeg",
 };
 
 /** Overrides over defaults; a blank or missing override keeps the default. */

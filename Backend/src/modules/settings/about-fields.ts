@@ -39,6 +39,11 @@ export const ABOUT_FIELD_KEYS = [
   'teamTitle',
   'ctaTitle',
   'ctaBody',
+  /** Photos: an uploaded path (or blank = the page's own photo). */
+  'storyImage1',
+  'storyImage2',
+  'missionImage',
+  'visionImage',
 ] as const;
 
 export type AboutFieldKey = (typeof ABOUT_FIELD_KEYS)[number];

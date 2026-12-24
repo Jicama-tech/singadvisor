@@ -3,6 +3,7 @@ import { adminFetch } from "@/lib/adminFetch";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Panel } from "@/components/admin/AdminUI";
+import { AboutImageField } from "@/components/admin/AboutImageField";
 import { ABOUT_DEFAULTS, resolveAbout, type AboutContent, type AboutKey } from "@/lib/aboutContent";
 
 /**
@@ -148,8 +149,8 @@ export function AboutPanel({
         <h2 className="text-lg">About page</h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Everything below is the text on the public About page, shown as it reads today. Edit any
-          of it and save — clearing a box puts the original wording back. Photos are not edited
-          here.
+          of it and save — clearing a box puts the original wording back. Photos are edited in the
+          Photos box below.
         </p>
         <div className="mt-4">
           <a
@@ -160,6 +161,17 @@ export function AboutPanel({
           >
             View the live page
           </a>
+        </div>
+      </Panel>
+
+      <Panel className="p-6">
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">Photos</h3>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">The pictures on the page. Replace any of them, then press Save About page below.</p>
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+          <AboutImageField label="Our story: first photo" aspect={3 / 4} value={values.storyImage1} onChange={(v) => set("storyImage1", v)} />
+          <AboutImageField label="Our story: second photo" aspect={3 / 4} value={values.storyImage2} onChange={(v) => set("storyImage2", v)} />
+          <AboutImageField label="Mission photo" aspect={16 / 9} value={values.missionImage} onChange={(v) => set("missionImage", v)} />
+          <AboutImageField label="Vision photo" aspect={16 / 9} value={values.visionImage} onChange={(v) => set("visionImage", v)} />
         </div>
       </Panel>
 

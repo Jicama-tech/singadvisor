@@ -106,7 +106,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 gap-4 self-start">
             <div className="relative aspect-[3/4] overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-lift)]">
               <Image
-                src="/Images/Trainingimgae/who1.webp"
+                src={withBackendUrl(about.storyImage1)}
                 alt="A SingAdvisor facilitator leading a session"
                 fill
                 sizes="(max-width: 1024px) 50vw, 25vw"
@@ -115,7 +115,7 @@ export default function AboutPage() {
             </div>
             <div className="relative mt-8 aspect-[3/4] overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-lift)]">
               <Image
-                src="/Images/Trainingimgae/traing.jpg"
+                src={withBackendUrl(about.storyImage2)}
                 alt="Participants working through an exercise in small groups"
                 fill
                 sizes="(max-width: 1024px) 50vw, 25vw"
@@ -131,13 +131,13 @@ export default function AboutPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {[
             {
-              image: "/Images/Trainingimgae/mission.jpg",
+              image: about.missionImage,
               label: about.missionLabel,
               title: about.missionTitle,
               body: about.missionBody,
             },
             {
-              image: "/Images/Trainingimgae/vision.jpeg",
+              image: about.visionImage,
               label: about.visionLabel,
               title: about.visionTitle,
               body: about.visionBody,
