@@ -65,7 +65,7 @@ export class ObiesAccessService {
     if (!want && m.obiesSyncState !== 'granted' && m.obiesSyncState !== 'failed') return;
     try {
       if (want) {
-        await this.call('PUT', '/membership-access/access', { email: m.email, name: m.name, planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
+        await this.call('PUT', '/membership-access/access', { email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'granted', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
       } else {
         await this.call('POST', '/membership-access/access/revoke', { email: m.email, planId: m.obiesPlanId });
