@@ -17,7 +17,7 @@ import { fetchLandingSections } from "@/lib/landing-client";
 // Trainings opens SingAdvisor's course store on Gurukulam, served at
 // /learn/* by nginx (see Deployment/nginx-singadvisor.conf). It is not a
 // route of this app, so it must be a full page load: see isOtherSite.
-const TRAININGS_STORE = "/learn/store";
+const TRAININGS_STORE = "/trainings";
 
 const NAV = [
   { href: TRAININGS_STORE, label: "Trainings", section: "trainings" },
@@ -77,7 +77,7 @@ export function Navbar() {
 
   /** /learn/* is the Gurukulam store, outside this app: a router <Link> would
    * stay inside the SPA and land on its "page not found". */
-  const isOtherSite = (href: string) => href.startsWith("/learn/");
+  const isOtherSite = (href: string) => (href.startsWith("/learn/") || href === "/trainings");
 
   const visibleNav = NAV.filter((item) => !hiddenSections || !item.section || !hiddenSections.has(item.section));
 

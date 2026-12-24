@@ -21,7 +21,7 @@ const COLUMNS = [
     heading: "What we do",
     links: [
       // the course store on Gurukulam (served at /learn/* by nginx), like the navbar's Trainings tab
-      { href: "/learn/store", label: "Trainings" },
+      { href: "/trainings", label: "Trainings" },
       { href: "/events", label: "Events" },
       { href: "/consultancy", label: "Consultancy" },
       { href: "/careers", label: "Careers" },
@@ -33,8 +33,8 @@ const COLUMNS = [
       { href: "/blog", label: "Blog" },
       { href: "/about", label: "About us" },
       { href: "/contact", label: "Contact" },
-      { href: "/learn/store", label: "For employers" },
-      { href: "/learn/store", label: "For students" },
+      { href: "/trainings", label: "For employers" },
+      { href: "/trainings", label: "For students" },
     ],
   },
 ] as const;
@@ -93,7 +93,7 @@ export function Footer() {
                 {col.links.map((link) => (
                   <li key={link.href + link.label}>
                     {/* /learn/* is the Gurukulam store, not a route of this app: a full page load */}
-                    {link.href.startsWith("/learn/") ? (
+                    {(link.href.startsWith("/learn/") || link.href === "/trainings") ? (
                       <a
                         href={link.href}
                         className="-my-1 inline-block py-1 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"

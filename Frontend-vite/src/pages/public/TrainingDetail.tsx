@@ -72,7 +72,7 @@ export default function TrainingDetail() {
             This programme doesn&apos;t exist or is no longer listed.
           </p>
           <a
-            href="/learn/store"
+            href="/trainings"
             className="mt-6 inline-block rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-foreground)] transition-colors hover:bg-[var(--accent-hover)]"
           >
             Back to trainings
@@ -109,7 +109,7 @@ export default function TrainingDetail() {
               </li>
               <li aria-hidden="true">/</li>
               <li>
-                <a href="/learn/store" className="hover:text-[var(--accent)]">
+                <a href="/trainings" className="hover:text-[var(--accent)]">
                   Trainings
                 </a>
               </li>

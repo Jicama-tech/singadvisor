@@ -5,7 +5,7 @@ export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 export type AssistantReply = { reply: string; links: { label: string; href: string }[]; adviser: boolean };
 
 const SITE_FACTS = `SingAdvisor is a Singapore learning and consultancy practice (since 2016) offering:
-- Trainings (programmes for students, corporate teams and professionals) — /trainings, course store at /learn/store
+- Trainings (programmes for students, corporate teams and professionals) — /trainings (the course store)
 - Events (talks, carnivals, workshops) — /events
 - Consultancy engagements — /consultancy
 - Careers — /careers
@@ -17,7 +17,7 @@ Office: 2 Kallang Avenue, #08-16, CT Hub, Singapore 339407 (visits by appointmen
 /** Topic -> where to send the visitor. Doubles as the offline answer when no
  * LLM key is configured, so the widget is useful on a fresh install. */
 const TOPICS: { match: RegExp; answer: string; links: { label: string; href: string }[] }[] = [
-  { match: /train|course|class|learn|programme|program|workshop/i, answer: 'We run trainings for students, corporate teams and professionals. You can browse every programme and book a place online.', links: [{ label: 'Browse trainings', href: '/learn/store' }] },
+  { match: /train|course|class|learn|programme|program|workshop/i, answer: 'We run trainings for students, corporate teams and professionals. You can browse every programme and book a place online.', links: [{ label: 'Browse trainings', href: '/trainings' }] },
   { match: /event|talk|carnival|seminar|webinar/i, answer: 'Our events page lists upcoming and past events, with dates, venues and registration.', links: [{ label: 'See events', href: '/events' }] },
   { match: /consult|advis|advice|book|appointment|venkat|meet/i, answer: 'Our consultancy team can help. See the consultancy services, or send us an enquiry and an adviser will get back to you.', links: [{ label: 'Consultancy', href: '/consultancy' }, { label: 'Send an enquiry', href: '/contact' }] },
   { match: /career|job|hiring|vacanc|work with/i, answer: 'We are hiring. Open roles and how to apply are on the careers page.', links: [{ label: 'View careers', href: '/careers' }] },

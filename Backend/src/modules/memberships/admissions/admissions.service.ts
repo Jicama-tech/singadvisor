@@ -167,7 +167,7 @@ export class AdmissionsService {
       await a.save();
       void this.obies.sync(paid);
       void this.send(a, 'You are in: your courses are open', 'Welcome',
-        [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. Your membership is already paid, so your training courses are open now.`), emailButton('Start learning', `${siteUrl()}/learn/store`)]);
+        [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. Your membership is already paid, so your training courses are open now.`), emailButton('Start learning', `${siteUrl()}/trainings`)]);
       return a;
     }
     void this.send(a, 'You are ready to enrol', 'You are in: choose your membership',

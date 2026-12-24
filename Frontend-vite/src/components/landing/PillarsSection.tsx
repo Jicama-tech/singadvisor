@@ -10,7 +10,7 @@ import type { LandingVariant, PillarsContent } from "@/lib/landing-client";
 // here, positionally matched to the pillars section's 4 content items
 // (Trainings / Events / Consultancy / Careers, in that order).
 const PILLAR_NAV: { href: string; icon: IconName }[] = [
-  { href: "/learn/store", icon: "sparkles" },
+  { href: "/trainings", icon: "sparkles" },
   { href: "/events", icon: "calendar" },
   { href: "/consultancy", icon: "compass" },
   { href: "/careers", icon: "briefcase" },

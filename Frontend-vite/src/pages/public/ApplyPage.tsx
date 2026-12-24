@@ -161,7 +161,7 @@ export default function ApplyPage() {
                 <div className="text-sm"><p className="text-[var(--text-secondary)]">You are in. Choose your membership and pay to open your courses.</p><div className="mt-3"><ButtonLink to="/membership">Choose your membership</ButtonLink></div></div>
               )}
               {status.stage === "enrolled" && (
-                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Your courses are open.</p><div className="mt-3"><ButtonLink to="/learn/store">Go to your courses</ButtonLink></div></div>
+                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Your courses are open.</p><div className="mt-3"><ButtonLink to="/trainings">Go to your courses</ButtonLink></div></div>
               )}
               {status.stage === "declined" && (
                 <div className="text-sm">

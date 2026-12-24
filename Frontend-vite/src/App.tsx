@@ -51,7 +51,6 @@ const AboutPage = lazy(() => import("@/pages/public/AboutPage"));
 const ContactPage = lazy(() => import("@/pages/public/ContactPage"));
 const EventsIndex = lazy(() => import("@/pages/public/EventsIndex"));
 const EventDetail = lazy(() => import("@/pages/public/EventDetail"));
-const TrainingDetail = lazy(() => import("@/pages/public/TrainingDetail"));
 const ConsultancyIndex = lazy(() => import("@/pages/public/ConsultancyIndex"));
 const ConsultancyDetail = lazy(() => import("@/pages/public/ConsultancyDetail"));
 const CareersIndex = lazy(() => import("@/pages/public/CareersIndex"));
@@ -75,13 +74,6 @@ function ScrollToTop() {
   return null;
 }
 
-function TrainingStoreRedirect() {
-  useEffect(() => {
-    window.location.replace("/learn/store");
-  }, []);
-  return null;
-}
-
 export default function App() {
   return (
     <Suspense fallback={<LoadingScreen />}>
@@ -93,8 +85,6 @@ export default function App() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/events" element={<EventsIndex />} />
         <Route path="/events/:slug" element={<EventDetail />} />
-        <Route path="/trainings" element={<TrainingStoreRedirect />} />
-        <Route path="/trainings/:slug" element={<TrainingDetail />} />
         <Route path="/consultancy" element={<ConsultancyIndex />} />
         <Route path="/consultancy/:slug" element={<ConsultancyDetail />} />
         <Route path="/careers" element={<CareersIndex />} />

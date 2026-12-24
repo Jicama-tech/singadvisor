@@ -51,13 +51,13 @@ export function Button({
   );
 }
 
-/** The Training store lives in a separate app at /learn/store. Any link to the
- *  old programmes list (/trainings, with or without a query) or into /learn/
- *  resolves there; /trainings/<slug> detail pages are untouched. */
+/** The Training store is a separate app, served at /trainings (its sign-in, courses and dashboards live below it). Every link to it
+ *  (/trainings in any form, or the old /learn/ addresses) is a full page load, never a router link. */
 export function trainingStoreHref(to: unknown): string | null {
   if (typeof to !== "string") return null;
-  if (to.startsWith("/learn/")) return to;
-  if (/^\/trainings\/?(\?.*)?$/.test(to)) return "/learn/store";
+  if (to === "/learn" || to === "/learn/store") return "/trainings";
+  if (to.startsWith("/learn/")) return "/trainings/" + to.slice("/learn/".length);
+  if (/^\/trainings(\/.*)?(\?.*)?$/.test(to)) return "/trainings";
   return null;
 }
 
