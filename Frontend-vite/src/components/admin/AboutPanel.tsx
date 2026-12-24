@@ -17,6 +17,8 @@ import { ABOUT_DEFAULTS, resolveAbout, type AboutContent, type AboutKey } from "
  * published trainings.
  */
 
+const TEAM_SLOTS = [1, 2, 3, 4, 5, 6];
+
 type FieldDef = { key: AboutKey; label: string; long?: boolean; hint?: string };
 type Group = { title: string; description?: string; fields: FieldDef[] };
 
@@ -74,7 +76,7 @@ const GROUPS: Group[] = [
   },
   {
     title: "Team",
-    description: "The people shown come from the facilitators on your published trainings; only the heading is edited here.",
+    description: "The heading above the team. Add people (with photos) in the Team members box below; if it is empty, the facilitators on your published trainings are shown instead.",
     fields: [
       { key: "teamEyebrow", label: "Small label" },
       { key: "teamTitle", label: "Heading" },
@@ -208,6 +210,30 @@ export function AboutPanel({
           </div>
         </Panel>
       ))}
+
+      <Panel className="p-6">
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">Team members</h3>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Up to six people. Leave a name empty to skip that slot. When at least one person is filled in here, these replace the facilitators on the public page.
+        </p>
+        <div className="mt-4 grid gap-6 lg:grid-cols-2">
+          {TEAM_SLOTS.map((n) => (
+            <div key={n} className="flex flex-col gap-3 rounded-lg border border-[var(--border)] p-4">
+              <div className="text-sm font-semibold">Person {n}</div>
+              <AboutImageField label="Photo" aspect={1} value={values[`team${n}Photo` as AboutKey]} onChange={(v) => set(`team${n}Photo` as AboutKey, v)} />
+              <Field label="Name" htmlFor={`team${n}Name`}>
+                <Input id={`team${n}Name`} value={values[`team${n}Name` as AboutKey]} onChange={(e) => set(`team${n}Name` as AboutKey, e.target.value)} maxLength={200} />
+              </Field>
+              <Field label="Role" htmlFor={`team${n}Role`}>
+                <Input id={`team${n}Role`} value={values[`team${n}Role` as AboutKey]} onChange={(e) => set(`team${n}Role` as AboutKey, e.target.value)} maxLength={200} />
+              </Field>
+              <Field label="Short bio" htmlFor={`team${n}Bio`}>
+                <Textarea id={`team${n}Bio`} rows={3} value={values[`team${n}Bio` as AboutKey]} onChange={(e) => set(`team${n}Bio` as AboutKey, e.target.value)} maxLength={1500} />
+              </Field>
+            </div>
+          ))}
+        </div>
+      </Panel>
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={saving}>

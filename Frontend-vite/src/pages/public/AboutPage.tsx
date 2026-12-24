@@ -75,6 +75,17 @@ export default function AboutPage() {
     );
   }
 
+  // People added in Settings -> About win; otherwise the facilitators on
+  // published trainings are shown, as before.
+  const custom = [1, 2, 3, 4, 5, 6]
+    .map((n) => {
+      const g = (f: string) => (about as unknown as Record<string, string>)[`team${n}${f}`] ?? "";
+      return { _id: `team-${n}`, name: g("Name").trim(), title: g("Role").trim(), bio: g("Bio").trim(), photo: g("Photo").trim() };
+    })
+    .filter((p) => p.name);
+  const team: { _id: string; name: string; title?: string; bio?: string; photo?: string }[] =
+    custom.length > 0 ? custom : trainers;
+
   return (
     <MarketingShell>
       <Helmet>
@@ -202,7 +213,7 @@ export default function AboutPage() {
       </Section>
 
       {/* ---- Team ---------------------------------------------------------- */}
-      {trainers.length > 0 && (
+      {team.length > 0 && (
         <Section tone="sunken">
           <SectionHeader
             eyebrow={about.teamEyebrow}
@@ -210,19 +221,25 @@ export default function AboutPage() {
             align="center"
           />
           <div className="mx-auto mt-12 grid max-w-4xl gap-6 sm:grid-cols-2">
-            {trainers.map((t) => (
+            {team.map((t) => (
               <div
                 key={t._id}
                 className="flex flex-col gap-4 rounded-[var(--radius-card)] surface-raised p-7 shadow-[var(--shadow-soft)] sm:flex-row"
               >
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full surface-sunken">
-                  <Image
-                    src={withBackendUrl(t.photo)}
-                    alt=""
-                    fill
-                    sizes="96px"
-                    className="object-cover"
-                  />
+                  {t.photo ? (
+                    <Image
+                      src={withBackendUrl(t.photo)}
+                      alt=""
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--text-secondary)]">
+                      {t.name.trim().charAt(0).toUpperCase()}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <h3 className="text-lg">{t.name}</h3>

@@ -35,6 +35,30 @@ export type AboutContent = {
   principle4Body: string;
   teamEyebrow: string;
   teamTitle: string;
+  team1Name: string;
+  team1Role: string;
+  team1Bio: string;
+  team1Photo: string;
+  team2Name: string;
+  team2Role: string;
+  team2Bio: string;
+  team2Photo: string;
+  team3Name: string;
+  team3Role: string;
+  team3Bio: string;
+  team3Photo: string;
+  team4Name: string;
+  team4Role: string;
+  team4Bio: string;
+  team4Photo: string;
+  team5Name: string;
+  team5Role: string;
+  team5Bio: string;
+  team5Photo: string;
+  team6Name: string;
+  team6Role: string;
+  team6Bio: string;
+  team6Photo: string;
   ctaTitle: string;
   ctaBody: string;
   /** Photos on the page (a path; the shipped ones by default). */
@@ -86,6 +110,30 @@ export const ABOUT_DEFAULTS: AboutContent = {
     "Our consultancy engagements end with your team owning the work. If you need us permanently, we designed it wrong.",
   teamEyebrow: "The team",
   teamTitle: "Who you'll actually work with",
+  team1Name: "",
+  team1Role: "",
+  team1Bio: "",
+  team1Photo: "",
+  team2Name: "",
+  team2Role: "",
+  team2Bio: "",
+  team2Photo: "",
+  team3Name: "",
+  team3Role: "",
+  team3Bio: "",
+  team3Photo: "",
+  team4Name: "",
+  team4Role: "",
+  team4Bio: "",
+  team4Photo: "",
+  team5Name: "",
+  team5Role: "",
+  team5Bio: "",
+  team5Photo: "",
+  team6Name: "",
+  team6Role: "",
+  team6Bio: "",
+  team6Photo: "",
   ctaTitle: "Want to work with us — or for us?",
   ctaBody:
     "Clients, participants and candidates all start the same way: tell us what you are trying to change.",
