@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
@@ -11,43 +11,73 @@ import {
 } from "@/lib/events-client";
 import { cn } from "@/lib/utils";
 
-type EventsData = {
-  events: EventRow[];
-  upcomingCount: number;
-  pastCount: number;
+type Filter = "all" | "upcoming" | "present" | "past";
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "upcoming", label: "Upcoming" },
+  { key: "present", label: "Present" },
+  { key: "past", label: "Past" },
+];
+
+const EMPTY: Record<Filter, { title: string; description: string }> = {
+  all: { title: "Nothing scheduled right now", description: "We're planning the next round. Join the newsletter and you'll hear about it first." },
+  upcoming: { title: "No upcoming events", description: "We're planning the next round. Join the newsletter and you'll hear about it first." },
+  present: { title: "Nothing is on right now", description: "Events that are happening today will show up here." },
+  past: { title: "No past events yet", description: "Once events have taken place they'll be archived here." },
 };
+
+// Same rule as the card badge (EventCard): an event is over once its END has
+// passed. "Present" is one that has started and not yet ended.
+function phaseOf(e: EventRow, now: number): Exclude<Filter, "all"> {
+  const start = new Date(e.startDate).getTime();
+  const end = new Date(e.endDate || e.startDate).getTime();
+  if (end < now) return "past";
+  if (start > now) return "upcoming";
+  return "present";
+}
 
 export default function EventsIndex() {
   const [searchParams] = useSearchParams();
-  const show = searchParams.get("show");
-  const showPast = show === "past";
+  const asked = searchParams.get("show");
+  // No filter chosen = every event. (?show=past from older links still works.)
+  const filter: Filter = FILTERS.some((f) => f.key === asked) ? (asked as Filter) : "all";
 
-  const [data, setData] = useState<EventsData | null>(null);
+  const [all, setAll] = useState<EventRow[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      // The Backend's `/events` already filters to published + upcoming (or,
-      // with `includePast`, published + past) and sorts accordingly. Both
-      // counts come from one extra fetch of the other direction rather than
-      // a dedicated count endpoint.
-      const [events, otherDirection] = await Promise.all([
-        fetchPublishedEvents({ includePast: showPast }),
-        fetchPublishedEvents({ includePast: !showPast }),
-      ]);
-
-      if (cancelled) return;
-
-      setData({
-        events,
-        upcomingCount: showPast ? otherDirection.length : events.length,
-        pastCount: showPast ? events.length : otherDirection.length,
-      });
+      // includePast returns every published event, past included.
+      const events = await fetchPublishedEvents({ includePast: true });
+      if (!cancelled) setAll(events);
     })();
     return () => {
       cancelled = true;
     };
-  }, [showPast]);
+  }, []);
+
+  const data = useMemo(() => {
+    if (!all) return null;
+    const now = Date.now();
+    const tagged = all.map((e) => ({ e, phase: phaseOf(e, now) }));
+    const counts = {
+      all: tagged.length,
+      upcoming: tagged.filter((t) => t.phase === "upcoming").length,
+      present: tagged.filter((t) => t.phase === "present").length,
+      past: tagged.filter((t) => t.phase === "past").length,
+    } satisfies Record<Filter, number>;
+    const start = (e: EventRow) => new Date(e.startDate).getTime();
+    // Happening now first, then what's coming (soonest first), then the past (newest first).
+    const rank = { present: 0, upcoming: 1, past: 2 } as const;
+    const events = tagged
+      .filter((t) => filter === "all" || t.phase === filter)
+      .sort((a, b) =>
+        rank[a.phase] - rank[b.phase] ||
+        (a.phase === "past" ? start(b.e) - start(a.e) : start(a.e) - start(b.e)),
+      )
+      .map((t) => t.e);
+    return { events, counts };
+  }, [all, filter]);
 
   if (!data) {
     return (
@@ -80,30 +110,29 @@ export default function EventsIndex() {
           aria-label="Filter events"
           className="inline-flex rounded-full surface-sunken p-1"
         >
-          <Tab to="/events" active={!showPast}>
-            Upcoming ({data.upcomingCount})
-          </Tab>
-          <Tab to="/events?show=past" active={showPast}>
-            Past ({data.pastCount})
-          </Tab>
+          {FILTERS.map((f) => (
+            <Tab
+              key={f.key}
+              to={f.key === "all" ? "/events" : `/events?show=${f.key}`}
+              active={filter === f.key}
+            >
+              {f.label} ({data.counts[f.key]})
+            </Tab>
+          ))}
         </nav>
 
         {data.events.length === 0 ? (
           <div className="mt-10">
             <EmptyState
-              title={showPast ? "No past events yet" : "Nothing scheduled right now"}
-              description={
-                showPast
-                  ? "Once events have taken place they'll be archived here."
-                  : "We're planning the next round. Join the newsletter and you'll hear about it first."
-              }
+              title={EMPTY[filter].title}
+              description={EMPTY[filter].description}
               action={
-                showPast ? (
+                filter !== "all" ? (
                   <Link
                     to="/events"
                     className="text-sm font-medium text-[var(--accent)] hover:underline"
                   >
-                    See upcoming events
+                    See all events
                   </Link>
                 ) : undefined
               }
