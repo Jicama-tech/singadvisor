@@ -20,11 +20,33 @@ type Status = {
 
 const AVAILABILITY = ["Full Time", "Part Time", "Number of Hours per day", "any restrictions"];
 const STEPS = [
-  { key: "review", label: "Review" },
+  { key: "application", label: "Application" },
+  { key: "review", label: "In review" },
   { key: "interview", label: "Interview" },
   { key: "ready", label: "Payment" },
   { key: "enrolled", label: "Enrolled" },
 ];
+
+/** The numbered progress line: done steps tick, the current one is outlined. Same look as the student portal's application page. */
+function Stepper({ at, finished }: { at: number; finished: boolean }) {
+  return (
+    <ol className="mt-8 grid rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4" style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }} aria-label="Application progress">
+      {STEPS.map((st, i) => {
+        const done = finished || i < at;
+        const cur = !finished && i === at;
+        return (
+          <li key={st.key} className="relative flex flex-col items-center gap-1.5 px-0.5 text-center" aria-current={cur ? "step" : undefined}>
+            {i < STEPS.length - 1 && <span className={`absolute left-1/2 top-3 h-px w-full ${done ? "bg-[var(--accent)]" : "bg-[var(--border-subtle)]"}`} aria-hidden="true" />}
+            <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full border text-xs ${done ? "border-[var(--accent)] bg-[var(--accent)] text-white" : cur ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]" : "border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)]"}`}>
+              {done ? "✓" : i + 1}
+            </span>
+            <span className={`text-[11px] leading-tight sm:text-xs ${cur ? "font-semibold" : done ? "" : "text-[var(--text-muted)]"}`}>{st.label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 function post<T>(path: string, body: unknown) {
   return apiJson<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -109,6 +131,8 @@ export default function ApplyPage() {
 
   const showForm = who && status !== undefined && (status === null || (status.stage === "declined" && reapply));
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
+  // Where the applicant is on the progress line: filling the form is step 1; a declined application sits at "In review".
+  const stepAt = !status || showForm ? 0 : status.stage === "declined" ? 1 : Math.max(1, STEPS.findIndex((x) => x.key === status.stage));
 
   return (
     <MarketingShell>
@@ -120,6 +144,8 @@ export default function ApplyPage() {
           <p className="mt-4 text-lg leading-relaxed text-[var(--text-secondary)]">
             Fill in one form, meet us for a short interview, then choose your membership. Your training courses open as soon as you are in.
           </p>
+
+          {who && status !== undefined && <Stepper at={stepAt} finished={status?.stage === "enrolled"} />}
 
           {!who && (
             <div className="mt-8 flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-sunken px-5 py-8 text-center">
@@ -148,15 +174,7 @@ export default function ApplyPage() {
                 <p className="text-sm text-[var(--text-secondary)]">Your application{status.trackNames.length ? ` for ${status.trackNames.join(", ")}` : ""}</p>
                 <p className="mt-1 text-2xl font-semibold">{status.stageLabel}</p>
               </div>
-              {status.stage !== "declined" && (
-                <ol className="flex flex-wrap gap-2 text-sm">
-                  {STEPS.map((s, i) => {
-                    const at = STEPS.findIndex((x) => x.key === status.stage);
-                    return <li key={s.key} className={`rounded-full border px-3 py-1 ${i < at ? "border-[var(--accent)] text-[var(--accent)]" : i === at ? "bg-[var(--accent)] text-white border-transparent" : "border-[var(--border-subtle)] text-[var(--text-muted)]"}`}>{i + 1}. {s.label}</li>;
-                  })}
-                </ol>
-              )}
-              {status.stage === "review" && <p className="text-sm text-[var(--text-secondary)]">We have your application. We will email you when it has been reviewed.</p>}
+              {status.stage === "review" && <p className="text-sm text-[var(--text-secondary)]">We have your application and will look at it soon. You will get an email.</p>}
               {status.stage === "interview" && (
                 status.interview ? (
                   <div className="text-sm">
@@ -164,13 +182,13 @@ export default function ApplyPage() {
                     {status.interview.note && <p className="mt-1 text-[var(--text-secondary)]">{status.interview.note}</p>}
                     {status.interview.link && <div className="mt-3"><ButtonLink to={status.interview.link}>Join the meeting</ButtonLink></div>}
                   </div>
-                ) : <p className="text-sm text-[var(--text-secondary)]">Approved. We will email you the date and time of your interview soon.</p>
+                ) : <p className="text-sm text-[var(--text-secondary)]">Your application was accepted. We will email you a time for a short interview.</p>
               )}
               {status.stage === "ready" && (
                 <div className="text-sm"><p className="text-[var(--text-secondary)]">You are in. Choose your membership and pay to open your courses.</p><div className="mt-3"><ButtonLink to="/membership">Choose your membership</ButtonLink></div></div>
               )}
               {status.stage === "enrolled" && (
-                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Your courses are open.</p><div className="mt-3"><ButtonLink to="/trainings">Go to your courses</ButtonLink></div></div>
+                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Welcome! Your courses are open.</p><div className="mt-3"><ButtonLink to="/trainings">Go to your courses</ButtonLink></div></div>
               )}
               {status.stage === "declined" && (
                 <div className="text-sm">
