@@ -152,7 +152,9 @@ export default function ApplyPage() {
     <MarketingShell>
       <Helmet><title>Apply — SingAdvisor</title></Helmet>
       <Section>
-        <div className="container-page mx-auto max-w-3xl">
+        <div className="container-page">
+          {/* the page container is wider than a form reads well: the content sits in its own narrower column */}
+          <div className="mx-auto max-w-3xl">
           <p className="text-sm font-medium uppercase tracking-wide text-[var(--accent)]">Programme application</p>
           <h1 className="mt-3 text-3xl md:text-4xl">Apply to join</h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
@@ -274,6 +276,7 @@ export default function ApplyPage() {
               </section>
             </form>
           )}
+          </div>
         </div>
       </Section>
     </MarketingShell>
