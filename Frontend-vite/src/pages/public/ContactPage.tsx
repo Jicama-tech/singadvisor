@@ -107,6 +107,16 @@ function buildChannels(settings: ContactSettings | null): Channel[] {
   return channels;
 }
 
+function ButtonlessLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const cls =
+    "group flex items-center gap-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]";
+  return href.startsWith("/learn/") ? (
+    <a href={href} className={cls}>{children}</a>
+  ) : (
+    <Link to={href} className={cls}>{children}</Link>
+  );
+}
+
 export default function ContactPage() {
   const [settings, setSettings] = useState<ContactSettings | null>(null);
 
@@ -190,23 +200,20 @@ export default function ContactPage() {
             <h3 className="text-lg">Looking for something specific?</h3>
             <ul className="mt-3 flex flex-col gap-2 text-sm">
               {[
-                ["Book a place on a programme", "/trainings"],
+                ["Book a place on a programme", "/learn/store"],
                 ["Register for an event", "/events"],
                 ["Scope a consultancy engagement", "/consultancy#enquire"],
                 ["Apply for a role", "/careers"],
               ].map(([label, href]) => (
                 <li key={href}>
-                  <Link
-                    to={href}
-                    className="group flex items-center gap-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
-                  >
+                  <ButtonlessLink href={href}>
                     <Icon
                       name="arrow-right"
                       size={14}
                       className="transition-transform group-hover:translate-x-1"
                     />
                     {label}
-                  </Link>
+                  </ButtonlessLink>
                 </li>
               ))}
             </ul>

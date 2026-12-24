@@ -71,12 +71,12 @@ export default function TrainingDetail() {
           <p className="mt-3 text-[var(--text-secondary)]">
             This programme doesn&apos;t exist or is no longer listed.
           </p>
-          <Link
-            to="/trainings"
+          <a
+            href="/learn/store"
             className="mt-6 inline-block rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-foreground)] transition-colors hover:bg-[var(--accent-hover)]"
           >
             Back to trainings
-          </Link>
+          </a>
         </div>
       </MarketingShell>
     );
@@ -109,9 +109,9 @@ export default function TrainingDetail() {
               </li>
               <li aria-hidden="true">/</li>
               <li>
-                <Link to="/trainings" className="hover:text-[var(--accent)]">
+                <a href="/learn/store" className="hover:text-[var(--accent)]">
                   Trainings
-                </Link>
+                </a>
               </li>
               <li aria-hidden="true">/</li>
               <li aria-current="page" className="text-[var(--text-primary)]">
