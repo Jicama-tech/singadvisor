@@ -51,6 +51,16 @@ export function Button({
   );
 }
 
+/** The Training store lives in a separate app at /learn/store. Any link to the
+ *  old programmes list (/trainings, with or without a query) or into /learn/
+ *  resolves there; /trainings/<slug> detail pages are untouched. */
+export function trainingStoreHref(to: unknown): string | null {
+  if (typeof to !== "string") return null;
+  if (to.startsWith("/learn/")) return to;
+  if (/^\/trainings\/?(\?.*)?$/.test(to)) return "/learn/store";
+  return null;
+}
+
 export function ButtonLink({
   variant = "primary",
   size = "md",
@@ -58,6 +68,19 @@ export function ButtonLink({
   children,
   ...props
 }: CommonProps & ComponentProps<typeof Link>) {
+  const store = trainingStoreHref(props.to);
+  if (store) {
+    const { to: _to, ...anchorProps } = props;
+    return (
+      <a
+        href={store}
+        className={cn(base, variants[variant], sizes[size], className)}
+        {...(anchorProps as ComponentProps<"a">)}
+      >
+        {children}
+      </a>
+    );
+  }
   return (
     <Link
       className={cn(base, variants[variant], sizes[size], className)}

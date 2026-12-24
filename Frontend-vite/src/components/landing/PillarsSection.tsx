@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
+import type { ComponentProps } from "react";
+import { trainingStoreHref } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Section, SectionHeader } from "@/components/ui/Section";
@@ -8,11 +10,21 @@ import type { LandingVariant, PillarsContent } from "@/lib/landing-client";
 // here, positionally matched to the pillars section's 4 content items
 // (Trainings / Events / Consultancy / Careers, in that order).
 const PILLAR_NAV: { href: string; icon: IconName }[] = [
-  { href: "/trainings", icon: "sparkles" },
+  { href: "/learn/store", icon: "sparkles" },
   { href: "/events", icon: "calendar" },
   { href: "/consultancy", icon: "compass" },
   { href: "/careers", icon: "briefcase" },
 ];
+
+// /learn/* is a separate app (the Training store, same target as the navbar),
+// so it needs a full page load rather than a client-side route change.
+function Link({ to, ...rest }: ComponentProps<typeof RouterLink>) {
+  const store = trainingStoreHref(to);
+  if (store) {
+    return <a href={store} {...(rest as ComponentProps<"a">)} />;
+  }
+  return <RouterLink to={to} {...rest} />;
+}
 
 const HEADER = {
   eyebrow: "What we do",

@@ -33,8 +33,8 @@ const COLUMNS = [
       { href: "/blog", label: "Blog" },
       { href: "/about", label: "About us" },
       { href: "/contact", label: "Contact" },
-      { href: "/trainings?category=Corporate", label: "For employers" },
-      { href: "/trainings?category=Student", label: "For students" },
+      { href: "/learn/store", label: "For employers" },
+      { href: "/learn/store", label: "For students" },
     ],
   },
 ] as const;
