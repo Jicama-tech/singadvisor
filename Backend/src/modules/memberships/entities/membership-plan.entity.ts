@@ -74,6 +74,10 @@ export class MembershipPlan {
   @Prop({ type: Boolean, required: true, default: false, index: true })
   archived!: boolean;
 
+  /** The OBIES plan (training store) this membership unlocks: its courses open for the member while the membership is live. Empty = no OBIES access. */
+  @Prop({ type: String, required: false, default: null })
+  obiesPlanId!: string | null;
+
   @Prop({ type: Date })
   createdAt?: Date;
 

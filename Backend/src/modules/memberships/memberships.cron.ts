@@ -1,12 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { MembershipsService } from './memberships.service';
+import { ObiesAccessService } from './obies-access.service';
 
 @Injectable()
 export class MembershipsCron {
   private readonly logger = new Logger(MembershipsCron.name);
 
-  constructor(private readonly memberships: MembershipsService) {}
+  constructor(private readonly memberships: MembershipsService, private readonly obies: ObiesAccessService) {}
 
   /**
    * Nightly: active memberships past their end date become `expired`, and the
@@ -29,6 +30,17 @@ export class MembershipsCron {
       if (expired > 0) this.logger.log(`Expired ${expired} membership(s)`);
     } catch (err: unknown) {
       this.logger.warn(`Membership expiry sweep failed: ${(err as Error)?.message}`);
+    }
+  }
+
+  /** Every 10 minutes: bring OBIES back in line for anything that failed to sync (it was down) or lapsed since. */
+  @Cron(CronExpression.EVERY_10_MINUTES)
+  async obiesReconcile() {
+    try {
+      const n = await this.obies.reconcile();
+      if (n > 0) this.logger.log(`Re-checked ${n} membership(s) against OBIES`);
+    } catch (err: unknown) {
+      this.logger.warn(`OBIES reconcile failed: ${(err as Error)?.message}`);
     }
   }
 }

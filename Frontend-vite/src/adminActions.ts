@@ -883,6 +883,8 @@ export async function saveMembershipPlan(formData: FormData): Promise<FormState>
     durationDays: num(formData, "durationDays", 365),
     perks: list(formData, "perks"),
     published: bool(formData, "published"),
+    // only sent when the field was on the form (the OBIES link configured), so saving never clears it by accident
+    ...(formData.has("obiesPlanId") ? { obiesPlanId: str(formData, "obiesPlanId") } : {}),
   };
 
   try {

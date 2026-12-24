@@ -17,6 +17,7 @@ import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
 import { UpdateMembershipStatusDto } from './dto/update-membership-status.dto';
+import { ObiesAccessService } from './obies-access.service';
 import { MemberViewDto } from '../../common/dto/member-view.dto';
 
 /**
@@ -28,7 +29,7 @@ import { MemberViewDto } from '../../common/dto/member-view.dto';
  */
 @Controller('memberships')
 export class MembershipsController {
-  constructor(private readonly service: MembershipsService) {}
+  constructor(private readonly service: MembershipsService, private readonly obies: ObiesAccessService) {}
 
   // ── Public ─────────────────────────────────────────────────────────────
 
@@ -87,6 +88,14 @@ export class MembershipsController {
   @Tabs('memberships')
   adminPlans() {
     return this.service.listPlansForAdmin();
+  }
+
+  /** The OBIES plans a membership plan can unlock (empty when OBIES access is not configured). */
+  @Get('admin/obies-plans')
+  @UseGuards(JwtAuthGuard, TabsGuard)
+  @Tabs('memberships')
+  async obiesPlans() {
+    try { return { enabled: this.obies.enabled, plans: await this.obies.listPlans() }; } catch { return { enabled: this.obies.enabled, plans: [], error: 'OBIES could not be reached' }; }
   }
 
   @Post('admin/plans')

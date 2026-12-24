@@ -16,6 +16,7 @@ import { PaynowService } from '../paynow/paynow.service';
 import { SubscribersService } from '../subscribers/subscribers.service';
 import { ANONYMOUS, memberViewer, type Viewer } from '../../common/viewer';
 import { brandedEmail, bullets, detail, p, strong } from '../../common/email-layout';
+import { ObiesAccessService } from './obies-access.service';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
@@ -73,6 +74,7 @@ export class MembershipsService {
     private readonly mail: MailService,
     private readonly paynow: PaynowService,
     private readonly subscribers: SubscribersService,
+    private readonly obies: ObiesAccessService,
   ) {}
 
   // ── Plans ──────────────────────────────────────────────────────────────
@@ -146,6 +148,7 @@ export class MembershipsService {
       ...(dto.durationDays !== undefined && { durationDays: dto.durationDays }),
       ...(perks !== undefined && { perks }),
       ...(dto.published !== undefined && { published: dto.published }),
+      ...(dto.obiesPlanId !== undefined && { obiesPlanId: dto.obiesPlanId.trim() || null }),
       ...(creating ? { archived: false } : {}),
     };
   }
@@ -271,6 +274,7 @@ export class MembershipsService {
       planName: plan.name,
       perks: plan.perks,
       durationDays: plan.durationDays,
+      obiesPlanId: plan.obiesPlanId ?? null,
       status: 'pending',
       amountCents,
       currency: plan.currency,
@@ -535,6 +539,7 @@ export class MembershipsService {
     if (!activated) return this.findOrFail(String(doc._id));
 
     await this.applyPerks(activated);
+    void this.obies.sync(activated); // opens the member's courses in OBIES (retried if it cannot be reached)
     void this.sendWelcome(activated);
     return activated;
   }
@@ -574,6 +579,7 @@ export class MembershipsService {
     // Leaving `active` takes the perks with it — otherwise a cancelled member
     // keeps receiving the emails their membership bought.
     if (wasActive) await this.revokePerks(updated);
+    void this.obies.sync(updated); // closes their OBIES access
     return updated;
   }
 
@@ -822,6 +828,7 @@ export class MembershipsService {
       .exec();
     if (!updated) return false;
     await this.revokePerks(updated);
+    void this.obies.sync(updated);
     return true;
   }
 

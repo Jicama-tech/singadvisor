@@ -24,6 +24,7 @@ export type MembershipPlanDoc = {
   perks: string[];
   published: boolean;
   archived: boolean;
+  obiesPlanId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };

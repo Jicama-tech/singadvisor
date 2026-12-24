@@ -8,6 +8,7 @@ import {
 import { MembershipsController } from './memberships.controller';
 import { MembershipsService } from './memberships.service';
 import { MembershipsCron } from './memberships.cron';
+import { ObiesAccessService } from './obies-access.service';
 import { CrmModule } from '../crm/crm.module';
 import { MailModule } from '../mail/mail.module';
 // PaynowModule exports PaynowService; the enrolment, sponsor and ticket flows
@@ -33,7 +34,7 @@ import { SubscribersModule } from '../subscribers/subscribers.module';
     SubscribersModule,
   ],
   controllers: [MembershipsController],
-  providers: [MembershipsService, MembershipsCron],
+  providers: [MembershipsService, MembershipsCron, ObiesAccessService],
   // BlogModule and NewsletterModule import this. Their controllers call
   // viewerFor() for the members-only content gate; their services reach
   // activeMemberEmails() through announceToMembers to tell the membership

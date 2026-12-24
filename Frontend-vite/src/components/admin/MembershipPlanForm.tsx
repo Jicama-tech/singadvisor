@@ -3,6 +3,7 @@ import { saveMembershipPlan } from "@/adminActions";
 import type { FormState } from "@/lib/form-state";
 import { AdminForm, FormSection, Toggle } from "@/components/admin/AdminForm";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { adminFetch } from "@/lib/adminFetch";
 import { fetchPerkOptions, type MembershipPerkOption } from "@/lib/membershipsClient";
 
 export type MembershipPlanFormShape = {
@@ -16,6 +17,8 @@ export type MembershipPlanFormShape = {
   durationDays: number;
   perks: string[];
   published: boolean;
+  /** The OBIES (training store) plan this membership unlocks. */
+  obiesPlanId?: string;
 };
 
 /** What the duration field offers, with the free-text box behind "Custom".
@@ -53,6 +56,19 @@ export function MembershipPlanForm({
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  /** The OBIES plans a membership can unlock. Empty (and the field hidden) where the OBIES link is not configured. */
+  const [obies, setObies] = useState<{ enabled: boolean; plans: { id: string; name: string; courses: { id: string; title: string }[] }[]; error?: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await adminFetch(`${__API_URL__}/memberships/admin/obies-plans`);
+        if (res.ok && !cancelled) setObies(await res.json());
+      } catch { /* the rest of the form still works */ }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   /** Which perks are ticked. Tracked in React rather than left to the DOM so
@@ -212,6 +228,25 @@ export function MembershipPlanForm({
                 </div>
               )}
             </FormSection>
+
+            {obies?.enabled && (
+              <FormSection title="Training access (OBIES)">
+                <Field
+                  label="Unlocks this OBIES plan"
+                  htmlFor="mp-obies"
+                  hint={obies.error ?? "While a member's membership is live, the courses in this OBIES plan open for them when they sign in to the training site with the same email. It closes when the membership ends or is cancelled."}
+                >
+                  <Select id="mp-obies" name="obiesPlanId" key={values.obiesPlanId ?? plan?.obiesPlanId ?? ""} defaultValue={values.obiesPlanId ?? plan?.obiesPlanId ?? ""}>
+                    <option value="">No training access</option>
+                    {obies.plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.courses.length} course{p.courses.length === 1 ? "" : "s"})
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </FormSection>
+            )}
 
             <FormSection title="Visibility">
               <Toggle

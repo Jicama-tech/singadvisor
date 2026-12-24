@@ -68,4 +68,10 @@ export class SaveMembershipPlanDto {
   @IsOptional()
   @IsBoolean()
   published?: boolean;
+
+  /** The OBIES plan this membership unlocks ('' clears it). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  obiesPlanId?: string;
 }

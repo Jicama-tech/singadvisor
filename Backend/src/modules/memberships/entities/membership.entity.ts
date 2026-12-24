@@ -169,6 +169,20 @@ export class Membership {
   @Prop({ type: Boolean, required: true, default: false })
   subscribedByMembership!: boolean;
 
+  /** Snapshot of the plan's OBIES plan at purchase (like perks and term): editing the plan later does not change what was bought. */
+  @Prop({ type: String, required: false, default: null })
+  obiesPlanId!: string | null;
+
+  /** Where the OBIES access stands: `granted` = open there, `revoked` = closed again, `failed` = the last call did not get through (retried), `none` = never synced. */
+  @Prop({ type: String, required: true, default: 'none', enum: ['none', 'granted', 'revoked', 'failed'] })
+  obiesSyncState!: 'none' | 'granted' | 'revoked' | 'failed';
+
+  @Prop({ type: Date, required: false, default: null })
+  obiesSyncAt!: Date | null;
+
+  @Prop({ type: String, required: false, default: null })
+  obiesSyncError!: string | null;
+
   @Prop({ type: [MembershipEventSchema], required: true, default: [] })
   history!: MembershipEvent[];
 

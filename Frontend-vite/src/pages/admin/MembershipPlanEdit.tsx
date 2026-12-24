@@ -23,6 +23,7 @@ function toFormShape(plan: MembershipPlanDoc): MembershipPlanFormShape {
     durationDays: plan.durationDays,
     perks: plan.perks,
     published: plan.published,
+    obiesPlanId: plan.obiesPlanId ?? "",
   };
 }
 
