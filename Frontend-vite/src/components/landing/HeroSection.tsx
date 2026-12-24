@@ -21,7 +21,10 @@ export function HeroSection({
   /** Today's tip, scrolled along the bottom of the hero. Omitted in the admin preview. */
   tip?: string;
 }) {
-  const primaryLabel = content.primaryCtaLabel.replace("{count}", String(trainingCount));
+  const primaryLabel = trainingCount > 0
+    ? content.primaryCtaLabel.replace("{count}", String(trainingCount))
+    : // no live count to show (the programmes live in the Training store): drop the number rather than say "Browse 0"
+      content.primaryCtaLabel.replace(/\s*\{count\}\s*/, " ").trim();
 
   if (variant === "minimal") {
     return (
@@ -137,6 +140,7 @@ export function HeroSection({
 
             <div className="flex flex-col gap-4">
             <HeroSlideshow slides={slides} />
+            {trainingCount > 0 && (
             <div className="rounded-[var(--radius-card)] border border-white/15 bg-white/10 p-7 backdrop-blur-lg shadow-[var(--shadow-lift)]">
               <p className="font-[family-name:var(--font-display)] text-5xl font-semibold text-white">
                 {trainingCount}+
@@ -145,6 +149,7 @@ export function HeroSection({
                 Live programmes ready to book this month
               </p>
             </div>
+            )}
             </div>
           </div>
         </div>
