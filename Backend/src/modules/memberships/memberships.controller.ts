@@ -17,6 +17,7 @@ import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
 import { UpdateMembershipStatusDto } from './dto/update-membership-status.dto';
+import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
 import { ObiesAccessService } from './obies-access.service';
 import { MemberViewDto } from '../../common/dto/member-view.dto';
 
@@ -88,6 +89,14 @@ export class MembershipsController {
   @Tabs('memberships')
   adminPlans() {
     return this.service.listPlansForAdmin();
+  }
+
+  /** One-off: copy the subscriptions sold in OBIES into memberships here (`dryRun` first to preview). */
+  @Post('admin/import-obies')
+  @UseGuards(JwtAuthGuard, TabsGuard)
+  @Tabs('memberships')
+  importObies(@Body() dto: ImportObiesSubscribersDto) {
+    return this.service.importObiesSubscribers(dto);
   }
 
   /** The OBIES plans a membership plan can unlock (empty when OBIES access is not configured). */

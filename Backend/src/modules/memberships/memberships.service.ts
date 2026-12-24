@@ -17,6 +17,7 @@ import { SubscribersService } from '../subscribers/subscribers.service';
 import { ANONYMOUS, memberViewer, type Viewer } from '../../common/viewer';
 import { brandedEmail, bullets, detail, p, strong } from '../../common/email-layout';
 import { ObiesAccessService } from './obies-access.service';
+import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
@@ -151,6 +152,66 @@ export class MembershipsService {
       ...(dto.obiesPlanId !== undefined && { obiesPlanId: dto.obiesPlanId.trim() || null }),
       ...(creating ? { archived: false } : {}),
     };
+  }
+
+  // ── One-off: bring existing OBIES subscribers across ─────────────────────
+
+  /**
+   * Admin — copy the subscriptions that were sold inside OBIES into this site's memberships, so students and subscriptions are managed
+   * here from now on. Each row's OBIES plan is matched to the plan here that unlocks it (set on the plan form), so set that first.
+   *
+   * This is a second door to `active`, on purpose and only for this import: these people already paid and are already learning in OBIES,
+   * so they keep their dates exactly (no new term, no payment step) and nothing is sent to them (no welcome email, no newsletter perk —
+   * the consent was never theirs to give here). Live ones are marked as already open in OBIES, so the sync does not touch them.
+   * Safe to run again: a row for the same email, plan and start date is skipped. `dryRun` reports without writing.
+   */
+  async importObiesSubscribers(dto: ImportObiesSubscribersDto) {
+    const plans = await this.planModel.find({ obiesPlanId: { $nin: [null, ''] } }).exec();
+    const byObies = new Map(plans.map((p) => [String(p.obiesPlanId), p]));
+    const result = { dryRun: !!dto.dryRun, imported: 0, alreadyThere: 0, problems: [] as { email: string; reason: string }[] };
+    const liveSeen = new Set<string>();
+
+    for (const row of dto.rows) {
+      const email = row.email.trim().toLowerCase();
+      const plan = byObies.get(row.obiesPlanId);
+      if (!plan) { result.problems.push({ email, reason: 'No membership plan here unlocks this OBIES plan yet: set it on the plan, then import again.' }); continue; }
+      const start = new Date(row.startsAt), end = new Date(row.endsAt);
+      if (!(end.getTime() > start.getTime())) { result.problems.push({ email, reason: 'The end date is not after the start date.' }); continue; }
+      if (await this.model.exists({ email, planId: plan._id, startDate: start }).exec()) { result.alreadyThere++; continue; }
+
+      const live = row.state === 'live' && end.getTime() > Date.now();
+      if (live) {
+        // only one live membership per address: a second one (or one already bought here) would clash with the unique rule
+        if (liveSeen.has(email) || (await this.model.exists({ email, status: 'active' }).exec())) {
+          result.problems.push({ email, reason: 'This address already holds a live membership here.' }); continue;
+        }
+        liveSeen.add(email);
+      }
+      if (!dto.dryRun) {
+        const membership = await this.model.create({
+          googleSub: null,
+          email,
+          name: (row.name || email.split('@')[0]).slice(0, 120),
+          planId: plan._id,
+          planName: plan.name,
+          perks: plan.perks,
+          durationDays: Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86_400_000)),
+          obiesPlanId: plan.obiesPlanId ?? null,
+          obiesSyncState: live ? 'granted' : 'revoked',
+          obiesSyncAt: new Date(),
+          status: live ? 'active' : row.state === 'cancelled' ? 'cancelled' : 'expired',
+          startDate: start,
+          endDate: end,
+          amountCents: 0,
+          currency: plan.currency,
+          paymentStatus: 'not-required',
+          history: [{ action: 'imported', at: new Date(), by: 'admin', note: 'Copied from OBIES (paid there); dates kept as they were.' }],
+        });
+        this.recordInCrm(membership);
+      }
+      result.imported++;
+    }
+    return result;
   }
 
   // ── Identity ───────────────────────────────────────────────────────────

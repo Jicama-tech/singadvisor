@@ -5,6 +5,7 @@ import { AdminEmpty, PageHeading, Panel, TableWrap, Td, Th } from "@/components/
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { ObiesImportPanel } from "@/components/admin/ObiesImportPanel";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   resendMembershipWelcome,
@@ -283,6 +284,10 @@ export default function MembershipsList() {
       </Panel>
 
       {confirmDialog}
+      <details className="group">
+        <summary className="cursor-pointer text-sm font-medium text-[var(--accent)]">One-off tools</summary>
+        <div className="mt-4"><ObiesImportPanel onDone={() => void load()} /></div>
+      </details>
     </div>
   );
 }
