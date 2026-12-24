@@ -5,6 +5,9 @@ import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import App from "@/App";
 import "@/index.css";
+import { warmTrainings } from "@/lib/warmTrainings";
+
+warmTrainings();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
