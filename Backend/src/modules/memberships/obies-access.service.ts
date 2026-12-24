@@ -28,6 +28,12 @@ export class ObiesAccessService {
   private get key(): string | null { return this.config.get<string>('OBIES_ACCESS_KEY') || null; }
   get enabled(): boolean { return !!(this.base && this.key); }
 
+  /** An applicant's courses open only once the application is approved (enrolled); a membership bought without needing one is not held up. */
+  private async admitted(m: Pick<Membership, 'email' | 'needsApplication'>): Promise<boolean> {
+    if (!m.needsApplication) return true;
+    return !!(await this.admissions.exists({ email: m.email.toLowerCase(), stage: 'enrolled' }).exec());
+  }
+
   /** Should this membership be open in OBIES right now? */
   private wantsAccess(m: Pick<Membership, 'status' | 'endDate' | 'obiesPlanId'>): boolean {
     return !!m.obiesPlanId && m.status === 'active' && !!m.endDate && new Date(m.endDate).getTime() > Date.now();
@@ -74,7 +80,7 @@ export class ObiesAccessService {
    */
   async sync(m: MembershipDocument): Promise<void> {
     if (!this.enabled || !m.obiesPlanId) return;
-    const want = this.wantsAccess(m);
+    const want = this.wantsAccess(m) && (await this.admitted(m));
     // already in the right state: nothing to say (a granted one still gets re-sent below if the end date moved, which only a new activation does)
     if (!want && m.obiesSyncState !== 'granted' && m.obiesSyncState !== 'failed') return;
     try {
@@ -100,7 +106,8 @@ export class ObiesAccessService {
     const rows = await this.model.find({
       obiesPlanId: { $ne: null },
       $or: [
-        { status: 'active', endDate: { $gt: now }, obiesSyncState: { $in: ['none', 'failed', 'revoked'] } }, // should be open
+        { status: 'active', endDate: { $gt: now }, obiesSyncState: { $in: ['none', 'failed', 'revoked'] }, needsApplication: { $ne: true } }, // should be open
+        { status: 'active', endDate: { $gt: now }, obiesSyncState: 'failed' }, // a failed call is retried either way
         { obiesSyncState: { $in: ['granted', 'failed'] }, $or: [{ status: { $ne: 'active' } }, { endDate: { $lte: now } }] }, // should be closed
       ],
     }).limit(200).exec();

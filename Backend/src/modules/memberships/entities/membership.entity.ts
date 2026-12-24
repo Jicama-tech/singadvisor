@@ -173,6 +173,10 @@ export class Membership {
   @Prop({ type: String, required: false, default: null })
   obiesPlanId!: string | null;
 
+  /** Bought for training (the plan unlocks OBIES courses): the courses open only once the member's application is approved. Old and imported memberships are not held up. */
+  @Prop({ type: Boolean, required: false, default: false })
+  needsApplication!: boolean;
+
   /** Where the OBIES access stands: `granted` = open there, `revoked` = closed again, `failed` = the last call did not get through (retried), `none` = never synced. */
   @Prop({ type: String, required: true, default: 'none', enum: ['none', 'granted', 'revoked', 'failed'] })
   obiesSyncState!: 'none' | 'granted' | 'revoked' | 'failed';

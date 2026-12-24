@@ -7,6 +7,7 @@ import { brandedEmail, emailButton, p, strong, detail } from '../../../common/em
 import { MailService } from '../../mail/mail.service';
 import { CrmService } from '../../crm/crm.service';
 import { ObiesAccessService } from '../obies-access.service';
+import { Membership, MembershipDocument } from '../entities/membership.entity';
 import { Admission, AdmissionDocument, AdmissionStage } from './entities/admission.entity';
 import { ApplyDto, DeclineDto, MineDto, ScheduleInterviewDto } from './dto/admissions.dto';
 
@@ -28,6 +29,7 @@ export class AdmissionsService {
 
   constructor(
     @InjectModel(Admission.name) private readonly model: Model<AdmissionDocument>,
+    @InjectModel(Membership.name) private readonly memberships: Model<MembershipDocument>,
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly crm: CrmService,
@@ -150,6 +152,17 @@ export class AdmissionsService {
     const cur = await this.get(id);
     if (cur.stage === 'interview' && !cur.interview) throw new BadRequestException('Schedule the interview first.');
     const a = await this.move(cur, ['interview'], 'ready', 'ready to enrol', by);
+    // they paid first: approved means they start now, with no second payment
+    const paid = await this.memberships.findOne({ email: a.email, status: 'active', endDate: { $gt: new Date() } }).exec();
+    if (paid) {
+      a.stage = 'enrolled';
+      a.history.push({ action: 'enrolled', at: new Date(), by: 'system', note: 'membership already paid' });
+      await a.save();
+      void this.obies.sync(paid);
+      void this.send(a, 'You are in: your courses are open', 'Welcome',
+        [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. Your membership is already paid, so your training courses are open now.`), emailButton('Start learning', `${siteUrl()}/learn/store`)]);
+      return a;
+    }
     void this.send(a, 'You are ready to enrol', 'You are in: choose your membership',
       [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. The last step is to choose your membership and pay. Your courses open as soon as the payment is confirmed.`),
        emailButton('Choose your membership', `${siteUrl()}/membership`)]);

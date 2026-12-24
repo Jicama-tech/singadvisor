@@ -15,7 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { PaynowService } from '../paynow/paynow.service';
 import { SubscribersService } from '../subscribers/subscribers.service';
 import { ANONYMOUS, memberViewer, type Viewer } from '../../common/viewer';
-import { brandedEmail, bullets, detail, p, strong } from '../../common/email-layout';
+import { brandedEmail, bullets, detail, emailButton, p, strong } from '../../common/email-layout';
 import { ObiesAccessService } from './obies-access.service';
 import { AdmissionsService } from './admissions/admissions.service';
 import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
@@ -338,6 +338,7 @@ export class MembershipsService {
       perks: plan.perks,
       durationDays: plan.durationDays,
       obiesPlanId: plan.obiesPlanId ?? null,
+      needsApplication: !!plan.obiesPlanId,
       status: 'pending',
       amountCents,
       currency: plan.currency,
@@ -602,8 +603,8 @@ export class MembershipsService {
     if (!activated) return this.findOrFail(String(doc._id));
 
     await this.applyPerks(activated);
-    void this.obies.sync(activated); // opens the member's courses in OBIES (retried if it cannot be reached)
-    void this.admissions.onMembershipActive(activated.email).catch(() => undefined); // a ready applicant is now enrolled
+    // an applicant who was ready is now enrolled, and then (or at once, for everyone else) the courses open in OBIES (retried if it cannot be reached)
+    void this.admissions.onMembershipActive(activated.email).catch(() => undefined).then(() => this.obies.sync(activated));
     void this.sendWelcome(activated);
     return activated;
   }
@@ -974,6 +975,7 @@ export class MembershipsService {
                   escapeHtml(formatAmount(membership.amountCents, membership.currency)),
                 )
               : '',
+            membership.needsApplication ? `${p('One more step: apply for the programme. Once your application is approved, your training courses open straight away. No second payment.')}${emailButton('Apply now', `${siteUrl()}/apply`)}` : '',
             p('Thank you for joining us.'),
           ].join(''),
         }),
@@ -1003,3 +1005,7 @@ function formatAmount(cents: number, currency: string): string {
 }
 
 export type { MembershipPerk };
+
+function siteUrl(): string {
+  return (process.env.SITE_URL || 'https://singadvisor.com').replace(/\/+$/, '');
+}
