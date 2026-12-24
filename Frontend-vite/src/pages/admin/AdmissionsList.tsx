@@ -4,12 +4,16 @@ import { AdminEmpty, PageHeading } from "@/components/admin/AdminUI";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Field";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { verifyMembershipPayment } from "@/adminActions";
+import { formatPrice } from "@/lib/utils";
 
 type Item = {
   id: string; name: string; email: string; phone: string; stage: string; stageLabel: string; submittedAt: string | null; trackNames: string[];
   details: Record<string, string>; answers: Record<string, string>; declineReason: string | null;
   interview: { at: string; durationMin: number; link: string | null; note: string | null } | null;
   history: { action: string; at: string; by: string | null; note: string | null }[];
+  membership: { id: string; planName: string; amountCents: number; currency: string; status: string; paymentStatus: string; paymentRef: string | null } | null;
 };
 type Data = { counts: Record<string, number>; items: Item[] };
 
@@ -30,6 +34,7 @@ export default function AdmissionsList() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState<{ at: string; durationMin: string; link: string; note: string }>({ at: "", durationMin: "30", link: "", note: "" });
   const [reason, setReason] = useState("");
+  const { confirm, confirmDialog } = useConfirm();
 
   const load = useCallback(async () => {
     setData(await apiJson<Data>(`/admissions/admin?stage=${filter}`, { admin: true }));
@@ -43,8 +48,26 @@ export default function AdmissionsList() {
     finally { setBusy(null); }
   }
 
+  /** Confirming the payment is what starts the membership and enrols the applicant (their courses open). */
+  async function confirmPayment(a: Item) {
+    const mem = a.membership;
+    if (!mem) return;
+    const agreed = await confirm({
+      title: `Confirm payment for ${a.name}?`,
+      message: `This starts the ${mem.planName} membership: the term begins today, their courses open and a welcome email goes out.`,
+      detail: `Match ${formatPrice(mem.amountCents, mem.currency)} against reference ${mem.paymentRef ?? "—"} on the bank statement first.`,
+      confirmLabel: "Confirm payment",
+    });
+    if (!agreed) return;
+    setBusy(a.id); setMsg(null);
+    try { await verifyMembershipPayment(mem.id); setMsg({ ok: true, text: `${a.name} is enrolled and their membership is active.` }); await load(); }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+    finally { setBusy(null); }
+  }
+
   return (
     <div>
+      {confirmDialog}
       <PageHeading title="Applications" description="Applicants from the Apply page: review, interview, then they choose a membership and pay. Their courses open when the payment is verified." />
       <div className="mb-5 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -85,6 +108,24 @@ export default function AdmissionsList() {
                         {a.interview && <Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "ready", undefined, "Marked ready: the applicant was told to choose a membership.")}>Interview done: ready to pay</Button>}
                       </div>
                       <p className="text-xs text-[var(--text-muted)]">Times are Singapore time.</p>
+                    </div>
+                  )}
+                  {(a.stage === "ready" || a.stage === "enrolled") && (
+                    <div className="flex flex-col gap-2 rounded-[var(--radius-card)] surface-sunken p-3">
+                      <p className="font-medium">Payment</p>
+                      {!a.membership ? (
+                        <p className="text-[var(--text-secondary)]">{a.stage === "ready" ? "Waiting for the applicant to choose a membership and pay." : "No membership found for this email."}</p>
+                      ) : (
+                        <>
+                          <p>
+                            {a.membership.planName} · {formatPrice(a.membership.amountCents, a.membership.currency)} · reference <strong>{a.membership.paymentRef ?? "—"}</strong>{" "}
+                            <Badge tone={a.membership.status === "active" ? "success" : "accent"}>{a.membership.status === "active" ? "Paid, active" : "Awaiting payment"}</Badge>
+                          </p>
+                          {a.membership.status === "pending" && (
+                            <div><Button disabled={busy === a.id} onClick={() => confirmPayment(a)}>{busy === a.id ? "Confirming…" : "Confirm payment"}</Button></div>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
                   {["review", "interview", "ready"].includes(a.stage) && (

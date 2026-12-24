@@ -116,11 +116,16 @@ export class AdmissionsService {
     const rows = await this.model.find(stage && stage !== 'all' ? { stage } : {}).sort({ updatedAt: -1 }).limit(300).exec();
     const counts: Record<string, number> = {};
     for (const s of Object.keys(STAGE_LABEL)) counts[s] = await this.model.countDocuments({ stage: s }).exec();
+    // the membership each applicant has taken (awaiting payment, or already active), so staff can confirm the payment from here
+    const mems = await this.memberships.find({ email: { $in: rows.map((a) => a.email) }, status: { $in: ['pending', 'active'] } }).sort({ createdAt: -1 }).exec();
+    const memberOf = new Map<string, MembershipDocument>();
+    for (const mm of mems) if (!memberOf.has(mm.email)) memberOf.set(mm.email, mm);
     return {
       counts,
       items: rows.map((a) => ({
         id: String(a._id), name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
         trackNames: a.trackNames, details: a.details, answers: a.answers, interview: a.interview, declineReason: a.declineReason, history: a.history,
+        membership: ((mm) => (mm ? { id: String(mm._id), planName: mm.planName, amountCents: mm.amountCents, currency: mm.currency, status: mm.status, paymentStatus: mm.paymentStatus, paymentRef: mm.paymentRef } : null))(memberOf.get(a.email)),
       })),
     };
   }
