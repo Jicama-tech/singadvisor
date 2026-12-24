@@ -34,7 +34,7 @@ const LandingAdmin = lazy(() => import("@/pages/admin/LandingAdmin"));
 const LandingSectionEdit = lazy(() => import("@/pages/admin/LandingSectionEdit"));
 const RegistrationsList = lazy(() => import("@/pages/admin/RegistrationsList"));
 const EnquiriesList = lazy(() => import("@/pages/admin/EnquiriesList"));
-const ApplicationsList = lazy(() => import("@/pages/admin/ApplicationsList"));
+const ApplicationsList = lazy(() => import("@/pages/admin/ApplicationsHome"));
 const MessagesList = lazy(() => import("@/pages/admin/MessagesList"));
 const EventsList = lazy(() => import("@/pages/admin/EventsList"));
 const EventEdit = lazy(() => import("@/pages/admin/EventEdit"));

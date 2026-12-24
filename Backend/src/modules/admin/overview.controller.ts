@@ -46,6 +46,7 @@ export class OverviewController {
       newEnquiries,
       receivedApplications,
       unhandledMessages,
+      trainingApplicationsToReview,
     ] = await Promise.all([
       this.count('trainings'),
       this.count('blog-posts'),
@@ -63,6 +64,8 @@ export class OverviewController {
       this.count('consultancy-enquiries', { status: 'new' }),
       this.count('job-applications', { status: 'received' }),
       this.count('contact-messages', { handled: false }),
+      // training applications from the Apply page waiting for a first look
+      this.count('admissions', { stage: 'review' }),
     ]);
 
     // eventsh side — events/tickets/revenue. Best-effort: the dashboard
@@ -117,7 +120,7 @@ export class OverviewController {
       inbox: {
         registrations: pendingRegistrations,
         enquiries: newEnquiries,
-        applications: receivedApplications,
+        applications: receivedApplications + trainingApplicationsToReview,
         messages: unhandledMessages,
       },
       totals: { registrations, enrolments, enquiries, applications, contactMessages },
