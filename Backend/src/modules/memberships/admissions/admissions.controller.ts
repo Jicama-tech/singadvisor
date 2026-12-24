@@ -15,19 +15,19 @@ export class AdmissionsController {
   @Post('mine') mine(@Body() dto: MineDto) { return this.service.mine(dto); }
 
   // ── Staff ──
-  @Get('admin') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('memberships')
+  @Get('admin') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm')
   list(@Query('stage') stage?: string) { return this.service.list(stage); }
 
-  @Post('admin/:id/approve') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('memberships')
+  @Post('admin/:id/approve') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm')
   approve(@Param('id') id: string, @Req() req: any) { return this.service.approve(id, by(req)).then(ok); }
 
-  @Post('admin/:id/interview') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('memberships')
+  @Post('admin/:id/interview') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm')
   schedule(@Param('id') id: string, @Body() dto: ScheduleInterviewDto, @Req() req: any) { return this.service.schedule(id, dto, by(req)).then(ok); }
 
-  @Post('admin/:id/ready') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('memberships')
+  @Post('admin/:id/ready') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm')
   ready(@Param('id') id: string, @Req() req: any) { return this.service.ready(id, by(req)).then(ok); }
 
-  @Post('admin/:id/decline') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('memberships')
+  @Post('admin/:id/decline') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm')
   decline(@Param('id') id: string, @Body() dto: DeclineDto, @Req() req: any) { return this.service.decline(id, dto, by(req)).then(ok); }
 }
 

@@ -18,7 +18,7 @@ const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"));
 const ConsultancyList = lazy(() => import("@/pages/admin/ConsultancyList"));
 const MembershipPage = lazy(() => import("@/pages/public/MembershipPage"));
 const ApplyPage = lazy(() => import("@/pages/public/ApplyPage"));
-const AdmissionsList = lazy(() => import("@/pages/admin/AdmissionsList"));
+const CrmHome = lazy(() => import("@/pages/admin/CrmHome"));
 const MembershipsList = lazy(() => import("@/pages/admin/MembershipsList"));
 const WhatsappCampaigns = lazy(() => import("@/pages/admin/WhatsappCampaigns"));
 const MembershipPlansList = lazy(() => import("@/pages/admin/MembershipPlansList"));
@@ -152,13 +152,13 @@ export default function App() {
           <Route path="events/settings" element={<EventsPlaceholder tab="settings" />} />
           <Route path="events/:id" element={<EventEdit />} />
           <Route path="settings" element={<AdminSettings />} />
-          <Route path="crm" element={<CrmList />} />
+          <Route path="crm" element={<CrmHome />} />
           {/* "plans/new" is declared before "plans/:id" to match the rest of
               this file; React Router ranks static segments above dynamic ones
               regardless, so the order is for reading, not for correctness. */}
           <Route path="memberships" element={<MembershipsList />} />
           <Route path="whatsapp" element={<WhatsappCampaigns />} />
-          <Route path="admissions" element={<AdmissionsList />} />
+          <Route path="admissions" element={<Navigate to="/admin/crm?view=applications" replace />} />
           <Route path="memberships/plans" element={<MembershipPlansList />} />
           <Route path="memberships/plans/new" element={<MembershipPlanEdit />} />
           <Route path="memberships/plans/:id" element={<MembershipPlanEdit />} />

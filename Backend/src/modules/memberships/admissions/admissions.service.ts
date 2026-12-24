@@ -77,6 +77,13 @@ export class AdmissionsService {
       doc = await this.model.create({ email: who.email, ...fields, stage: 'review', submittedAt: new Date(), history: [{ action: 'applied', at: new Date(), by: 'applicant', note: null }] });
     }
     this.crm.upsertContact({ email: who.email, name: fields.name, phone: fields.phone, source: { type: 'application', refId: String(doc._id), label: 'Programme application' } } as any).catch(() => undefined);
+    // the team hears about every new application too
+    const staff = process.env.ADMISSIONS_NOTIFY_EMAIL || process.env.ADMIN_EMAIL;
+    if (staff) {
+      void this.mail.sendBestEffort({ to: staff, subject: `New application: ${doc.name}`, html: brandedEmail({ preheading: 'New application', preview: `New application from ${doc.name}`, body: [
+        p(`A new programme application was just sent.`), detail('Name:', esc(doc.name)), detail('Email:', esc(doc.email)), detail('Phone:', esc(doc.phone)), detail('Track:', esc(doc.trackNames.join(', '))),
+        emailButton('Review it', `${siteUrl()}/admin/crm?view=applications`)].join('') }) }).catch(() => false);
+    }
     void this.send(doc, 'Your application is in', 'We have your application',
       [p(`Hi ${esc(doc.name)},`), p(`Thank you for applying. Our team will review your application and write to you about the next step, which is a short interview.`),
        detail('Track:', esc(doc.trackNames.join(', ')))]);

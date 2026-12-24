@@ -29,7 +29,6 @@ const CONTENT_NAV: { href: string; label: string; icon: IconName; tab: string }[
 const MANAGE_NAV: { href: string; label: string; icon: IconName; tab: string }[] = [
   { href: "/admin/settings", label: "Settings", icon: "settings", tab: "settings" },
   { href: "/admin/memberships", label: "Memberships", icon: "star", tab: "memberships" },
-  { href: "/admin/admissions", label: "Applications", icon: "star", tab: "memberships" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp", tab: "whatsapp" },
 ];
 
