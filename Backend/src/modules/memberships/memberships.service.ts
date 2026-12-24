@@ -15,7 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { PaynowService } from '../paynow/paynow.service';
 import { SubscribersService } from '../subscribers/subscribers.service';
 import { ANONYMOUS, memberViewer, type Viewer } from '../../common/viewer';
-import { brandedEmail, bullets, detail, emailButton, p, strong } from '../../common/email-layout';
+import { brandedEmail, bullets, detail, emailButton, emailContactUrl, p, strong } from '../../common/email-layout';
 import { ObiesAccessService } from './obies-access.service';
 import { AdmissionsService } from './admissions/admissions.service';
 import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
@@ -359,6 +359,11 @@ export class MembershipsService {
       return this.membershipView(activated);
     }
 
+    void this.mailPaymentDue(membership);
+    this.mailStaff(`New membership: ${membership.name}`, 'New membership', [
+      p(`${escapeHtml(membership.name)} just bought the ${strong(escapeHtml(membership.planName))} membership and has not paid yet.`),
+      detail('Email:', escapeHtml(membership.email)), detail('Amount:', escapeHtml(formatAmount(membership.amountCents, membership.currency))),
+      emailButton('Open memberships', `${siteUrl()}/admin/memberships`)]);
     return this.membershipView(membership);
   }
 
@@ -492,6 +497,16 @@ export class MembershipsService {
         { new: true, runValidators: true },
       )
       .exec();
+
+    if (updated && firstClaim) {
+      this.mailMember(updated, 'We received your payment notice', 'Payment received', [
+        p(`Hi ${escapeHtml(updated.name)},`),
+        p(`Thank you. We have your payment notice for the ${strong(escapeHtml(updated.planName))} membership and will confirm it shortly. You will get another email as soon as your membership is active.`)]);
+      this.mailStaff(`Payment to verify: ${updated.name}`, 'Payment to verify', [
+        p(`${escapeHtml(updated.name)} says they have paid for the ${strong(escapeHtml(updated.planName))} membership.`),
+        detail('Email:', escapeHtml(updated.email)), detail('Amount:', escapeHtml(formatAmount(updated.amountCents, updated.currency))),
+        detail('Reference:', escapeHtml(updated.payerReference || updated.paymentRef || '')), emailButton('Verify the payment', `${siteUrl()}/admin/memberships`)]);
+    }
 
     // Nothing matched, so verifyPayment landed between the read and the write.
     // Report the state that won rather than the stale one this call began from.
@@ -645,6 +660,11 @@ export class MembershipsService {
     // keeps receiving the emails their membership bought.
     if (wasActive) await this.revokePerks(updated);
     void this.obies.sync(updated); // closes their OBIES access
+    if (status === 'cancelled') {
+      this.mailMember(updated, `Your ${updated.planName} membership was cancelled`, 'Membership cancelled', [
+        p(`Hi ${escapeHtml(updated.name)},`), p(`Your ${strong(escapeHtml(updated.planName))} membership has been cancelled. If you think this is a mistake, please contact us.`),
+        emailButton('Contact us', emailContactUrl())]);
+    }
     return updated;
   }
 
@@ -864,6 +884,44 @@ export class MembershipsService {
     return expired;
   }
 
+  /** Nightly: a reminder to everyone whose membership ends within a week, once per term. */
+  async remindEndingSoon(): Promise<number> {
+    const soon = new Date(Date.now() + 7 * 86_400_000);
+    const rows = await this.model.find({ status: 'active', endDate: { $gt: new Date(), $lte: soon }, renewalReminderAt: null }).limit(500).exec();
+    for (const m of rows) {
+      const claimed = await this.model.updateOne({ _id: m._id, renewalReminderAt: null }, { $set: { renewalReminderAt: new Date() } }).exec();
+      if (!claimed.modifiedCount) continue;
+      const until = m.endDate ? formatMembershipDate(m.endDate) : '';
+      this.mailMember(m, `Your ${m.planName} membership ends soon`, 'Ends soon', [
+        p(`Hi ${escapeHtml(m.name)},`), p(`Your ${strong(escapeHtml(m.planName))} membership ends on ${strong(escapeHtml(until))}. Renew to keep your members-only content and training courses.`),
+        emailButton('Renew your membership', `${siteUrl()}/membership`)]);
+    }
+    return rows.length;
+  }
+
+  /** The member's emails: best-effort, never allowed to fail what they describe. */
+  private mailMember(m: Pick<MembershipDocument, 'email'>, subject: string, preheading: string, body: string[]): void {
+    this.mail.sendBestEffort({ to: m.email, subject, html: brandedEmail({ preheading, preview: subject, body: body.join('') }) })
+      .catch((err: unknown) => this.logger.warn(`Membership email failed: ${(err as Error)?.message}`));
+  }
+
+  /** The team's copy of what just happened (ADMISSIONS_NOTIFY_EMAIL, else ADMIN_EMAIL). */
+  private mailStaff(subject: string, preheading: string, body: string[]): void {
+    const to = process.env.ADMISSIONS_NOTIFY_EMAIL || process.env.ADMIN_EMAIL;
+    if (!to) return;
+    this.mail.sendBestEffort({ to, subject, html: brandedEmail({ preheading, preview: subject, body: body.join('') }) })
+      .catch((err: unknown) => this.logger.warn(`Staff email failed: ${(err as Error)?.message}`));
+  }
+
+  /** Bought but not paid: how to pay, with the amount and reference. */
+  private mailPaymentDue(m: MembershipDocument): void {
+    this.mailMember(m, `Complete your ${m.planName} membership`, 'Payment due', [
+      p(`Hi ${escapeHtml(m.name)},`),
+      p(`Thank you for choosing the ${strong(escapeHtml(m.planName))} membership. To start it, please pay by PayNow.`),
+      detail('Amount:', escapeHtml(formatAmount(m.amountCents, m.currency))), detail('Reference:', escapeHtml(m.paymentRef ?? '')),
+      p('Your membership starts as soon as we confirm the payment.'), emailButton('Pay now', `${siteUrl()}/membership`)]);
+  }
+
   /**
    * Move one lapsed row from `active` to `expired`, and revoke what it granted.
    *
@@ -894,6 +952,9 @@ export class MembershipsService {
     if (!updated) return false;
     await this.revokePerks(updated);
     void this.obies.sync(updated);
+    this.mailMember(updated, `Your ${updated.planName} membership has ended`, 'Membership ended', [
+      p(`Hi ${escapeHtml(updated.name)},`), p(`Your ${strong(escapeHtml(updated.planName))} membership has ended. Thank you for being with us. You can join again any time.`),
+      emailButton('Renew your membership', `${siteUrl()}/membership`)]);
     return true;
   }
 

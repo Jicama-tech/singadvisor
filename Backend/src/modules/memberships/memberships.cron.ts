@@ -28,6 +28,8 @@ export class MembershipsCron {
     try {
       const expired = await this.memberships.expireDue();
       if (expired > 0) this.logger.log(`Expired ${expired} membership(s)`);
+      const reminded = await this.memberships.remindEndingSoon();
+      if (reminded > 0) this.logger.log(`Reminded ${reminded} member(s) their membership ends soon`);
     } catch (err: unknown) {
       this.logger.warn(`Membership expiry sweep failed: ${(err as Error)?.message}`);
     }

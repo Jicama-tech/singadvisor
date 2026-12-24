@@ -177,6 +177,10 @@ export class Membership {
   @Prop({ type: Boolean, required: false, default: false })
   needsApplication!: boolean;
 
+  /** When the "ends soon" reminder went out, so it is sent once per term. */
+  @Prop({ type: Date, required: false, default: null })
+  renewalReminderAt!: Date | null;
+
   /** Where the OBIES access stands: `granted` = open there, `revoked` = closed again, `failed` = the last call did not get through (retried), `none` = never synced. */
   @Prop({ type: String, required: true, default: 'none', enum: ['none', 'granted', 'revoked', 'failed'] })
   obiesSyncState!: 'none' | 'granted' | 'revoked' | 'failed';
