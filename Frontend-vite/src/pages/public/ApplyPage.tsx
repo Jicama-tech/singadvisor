@@ -35,6 +35,8 @@ export default function ApplyPage() {
   const clientId = __GOOGLE_CLIENT_ID__;
   const gated = googleSignInConfigured(clientId);
   const [credential, setCredential] = useState<string | null>(null);
+  // arriving from the training store with a signed note that they just signed in there: no second sign-in
+  const [handoff, setHandoff] = useState<string | null>(() => new URLSearchParams(window.location.search).get("sso"));
   const [typedEmail, setTypedEmail] = useState("");
   const [signInError, setSignInError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | undefined>(undefined); // undefined = not asked yet
@@ -55,7 +57,12 @@ export default function ApplyPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const who = gated ? (credential ? { credential } : null) : typedEmail.includes("@") ? { email: typedEmail } : null;
+  const who = handoff ? { handoff } : gated ? (credential ? { credential } : null) : typedEmail.includes("@") ? { email: typedEmail } : null;
+
+  // the signed note is single-visit: take it out of the address bar so it is not kept in history or shared
+  useEffect(() => {
+    if (handoff) window.history.replaceState(null, "", window.location.pathname);
+  }, [handoff]);
 
   useEffect(() => {
     void apiJson<Track[]>("/admissions/tracks").then(setTracks).catch(() => setTracks([]));
@@ -67,17 +74,19 @@ export default function ApplyPage() {
 
   useEffect(() => {
     if (!who) { setStatus(undefined); return; }
-    if (!gated) return; // typed address: asked on demand
+    if (!gated && !handoff) return; // typed address: asked on demand
     let cancelled = false;
-    post<Status>("/admissions/mine", who).then((s) => { if (!cancelled) setStatus(s ?? null); }).catch(() => { if (!cancelled) setStatus(null); });
+    post<{ who: { email: string; name: string }; application: Status }>("/admissions/mine", who)
+      .then((r) => { if (cancelled) return; setStatus(r.application ?? null); if (r.who.name) setName((n) => n || r.who.name); })
+      .catch(() => { if (!cancelled) { setStatus(null); if (handoff) { setHandoff(null); setSignInError("Your sign-in has expired. Please sign in again."); } } });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credential]);
+  }, [credential, handoff]);
 
   async function checkTyped() {
     if (!who) return;
     setBusy(true);
-    try { setStatus((await post<Status>("/admissions/mine", who)) ?? null); } catch { setStatus(null); } finally { setBusy(false); }
+    try { setStatus((await post<{ application: Status }>("/admissions/mine", who)).application ?? null); } catch { setStatus(null); } finally { setBusy(false); }
   }
 
   async function submit(e: React.FormEvent) {
@@ -127,11 +136,11 @@ export default function ApplyPage() {
             </div>
           )}
 
-          {who && !gated && status === undefined && (
+          {who && !gated && !handoff && status === undefined && (
             <div className="mt-6"><Button onClick={checkTyped} disabled={busy}>Continue</Button></div>
           )}
 
-          {who && gated && status === undefined && <p className="mt-8 text-sm text-[var(--text-secondary)]">Checking your application…</p>}
+          {who && (gated || handoff) && status === undefined && <p className="mt-8 text-sm text-[var(--text-secondary)]">Checking your application…</p>}
 
           {status && !showForm && (
             <div className="mt-8 flex flex-col gap-5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-6">

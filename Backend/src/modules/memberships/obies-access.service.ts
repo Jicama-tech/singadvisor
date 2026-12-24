@@ -56,6 +56,12 @@ export class ObiesAccessService {
     } finally { clearTimeout(timer); }
   }
 
+  /** Is this sign-in note from OBIES genuine? Returns who just signed in there (so the application form needs no second sign-in). */
+  async verifyHandoff(token: string): Promise<{ email: string; name: string } | null> {
+    if (!this.enabled) return null;
+    try { return await this.call('POST', '/membership-access/handoff/verify', { token }); } catch { return null; }
+  }
+
   /** The OBIES programmes (tracks) an applicant can choose between. */
   async listProgrammes(): Promise<{ id: string; name: string }[]> {
     if (!this.enabled) return [];

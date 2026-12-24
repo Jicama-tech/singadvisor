@@ -5,6 +5,8 @@ import {
 
 export class ApplyDto {
   @IsOptional() @IsString() credential?: string;
+  /** a signed note from OBIES that this person just signed in there */
+  @IsOptional() @IsString() @MaxLength(2000) handoff?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
   @IsString() @MinLength(2) @MaxLength(120) name!: string;
   @IsString() @MinLength(6) @MaxLength(30) @Matches(/^[+\d][\d\s()-]*$/) phone!: string;
@@ -22,6 +24,7 @@ export class ApplyDto {
 
 export class MineDto {
   @IsOptional() @IsString() credential?: string;
+  @IsOptional() @IsString() @MaxLength(2000) handoff?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
 }
 

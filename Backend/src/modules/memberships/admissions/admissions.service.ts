@@ -37,7 +37,13 @@ export class AdmissionsService {
   ) {}
 
   /** Who is asking: from a verified Google token where Google sign-in is configured, else the typed address (same rule as memberships). */
-  private async identify(dto: { credential?: string; email?: string; name?: string }): Promise<{ googleSub: string | null; email: string; name: string }> {
+  private async identify(dto: { credential?: string; handoff?: string; email?: string; name?: string }): Promise<{ googleSub: string | null; email: string; name: string }> {
+    // someone who just signed in with Google at OBIES arrives with a signed note from there: no second sign-in
+    if (dto.handoff) {
+      const who = await this.obies.verifyHandoff(dto.handoff);
+      if (!who) throw new BadRequestException('Your sign-in has expired. Please sign in again.');
+      return { googleSub: null, email: who.email.toLowerCase(), name: (dto.name ?? '').trim() || who.name };
+    }
     const clientId = googleClientId(this.config);
     if (!clientId) {
       if (!dto.email) throw new BadRequestException('Please enter your email address.');
@@ -93,7 +99,7 @@ export class AdmissionsService {
   async mine(dto: MineDto) {
     const who = await this.identify(dto);
     const doc = await this.model.findOne({ email: who.email }).exec();
-    return doc ? this.view(doc) : null;
+    return { who: { email: who.email, name: who.name }, application: doc ? this.view(doc) : null };
   }
 
   /** What the applicant sees about their own application. */
