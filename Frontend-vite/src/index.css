@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Moving between this site and the Training store (same address) fades instead of cutting; browsers that do not know it ignore it. */
+@view-transition {
+  navigation: auto;
+}
+
 /* Inter + Fraunces are loaded by a <link> in index.html, NOT from here.
    They were an @import on this line, which the build silently discarded: the
    `@import "tailwindcss"` above expands inline, leaving this one after every
