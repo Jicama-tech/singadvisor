@@ -23,8 +23,8 @@ export const LANDING_DEFAULTS: Record<LandingSectionKey, unknown> = {
     titleAccent: "under a real week.",
     description:
       "We run trainings, events and consultancy engagements built around one test: does the change still hold six months later? And we are hiring the people who help us meet it.",
-    primaryCtaLabel: "Browse {count} programmes",
-    primaryCtaHref: "/trainings",
+    primaryCtaLabel: "Browse events",
+    primaryCtaHref: "/events",
     secondaryCtaLabel: "Talk to a consultant",
     secondaryCtaHref: "/consultancy",
     videoSrc: "/Vedios/trainingvedio.mp4",

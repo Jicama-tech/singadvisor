@@ -21,10 +21,12 @@ export function HeroSection({
   /** Today's tip, scrolled along the bottom of the hero. Omitted in the admin preview. */
   tip?: string;
 }) {
-  const primaryLabel = trainingCount > 0
-    ? content.primaryCtaLabel.replace("{count}", String(trainingCount))
-    : // no live count to show (the programmes live in the Training store): drop the number rather than say "Browse 0"
-      content.primaryCtaLabel.replace(/\s*\{count\}\s*/, " ").trim();
+  // The old "Browse {count} programmes" button (saved in the CMS) now reads
+  // "Browse events" and opens the events page, with no number in it. Any other
+  // label the admin sets is shown as written.
+  const legacyBrowse = content.primaryCtaLabel.includes("{count}");
+  const primaryLabel = legacyBrowse ? "Browse events" : content.primaryCtaLabel;
+  const primaryHref = legacyBrowse ? "/events" : content.primaryCtaHref;
 
   if (variant === "minimal") {
     return (
@@ -64,7 +66,7 @@ export function HeroSection({
           </p>
 
           <div className="mt-2 flex flex-wrap justify-center gap-3">
-            <ButtonLink to={content.primaryCtaHref} size="lg">
+            <ButtonLink to={primaryHref} size="lg">
               {primaryLabel}
               <Icon name="arrow-right" size={18} />
             </ButtonLink>
@@ -123,7 +125,7 @@ export function HeroSection({
               </p>
 
               <div className="mt-10 flex flex-wrap gap-4">
-                <ButtonLink to={content.primaryCtaHref} size="lg">
+                <ButtonLink to={primaryHref} size="lg">
                   {primaryLabel}
                   <Icon name="arrow-right" size={18} />
                 </ButtonLink>
@@ -198,7 +200,7 @@ export function HeroSection({
           </p>
 
           <div className="mt-9 flex flex-wrap gap-3">
-            <ButtonLink to={content.primaryCtaHref} size="lg">
+            <ButtonLink to={primaryHref} size="lg">
               {primaryLabel}
               <Icon name="arrow-right" size={18} />
             </ButtonLink>
