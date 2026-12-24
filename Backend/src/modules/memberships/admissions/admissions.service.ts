@@ -1,0 +1,182 @@
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { googleClientId, verifyGoogleCredential } from '../../../common/utils/google-identity';
+import { brandedEmail, emailButton, p, strong, detail } from '../../../common/email-layout';
+import { MailService } from '../../mail/mail.service';
+import { CrmService } from '../../crm/crm.service';
+import { ObiesAccessService } from '../obies-access.service';
+import { Admission, AdmissionDocument, AdmissionStage } from './entities/admission.entity';
+import { ApplyDto, DeclineDto, MineDto, ScheduleInterviewDto } from './dto/admissions.dto';
+
+const STAGE_LABEL: Record<AdmissionStage, string> = {
+  review: 'Waiting for review', interview: 'Interview', ready: 'Approved: choose your membership', enrolled: 'Enrolled', declined: 'Not accepted',
+};
+const DETAIL_KEYS = ['dob', 'grade', 'school', 'city', 'parentName', 'parentEmail', 'parentPhone', 'parentRelation'];
+
+function esc(v: string): string { return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+const siteUrl = () => (process.env.SITE_URL || 'https://singadvisor.com').replace(/\/+$/, '');
+
+/**
+ * The application to join the programme: form, review, interview, then a membership to pay for. It lives here (not in OBIES) so every
+ * student, meeting and payment is managed from this site; OBIES only opens the courses of the tracks they were accepted into.
+ */
+@Injectable()
+export class AdmissionsService {
+  private readonly logger = new Logger(AdmissionsService.name);
+
+  constructor(
+    @InjectModel(Admission.name) private readonly model: Model<AdmissionDocument>,
+    private readonly config: ConfigService,
+    private readonly mail: MailService,
+    private readonly crm: CrmService,
+    private readonly obies: ObiesAccessService,
+  ) {}
+
+  /** Who is asking: from a verified Google token where Google sign-in is configured, else the typed address (same rule as memberships). */
+  private async identify(dto: { credential?: string; email?: string; name?: string }): Promise<{ googleSub: string | null; email: string; name: string }> {
+    const clientId = googleClientId(this.config);
+    if (!clientId) {
+      if (!dto.email) throw new BadRequestException('Please enter your email address.');
+      return { googleSub: null, email: dto.email.toLowerCase(), name: dto.name ?? '' };
+    }
+    if (!dto.credential) throw new BadRequestException('Please sign in with Google first.');
+    const id = await verifyGoogleCredential(clientId, dto.credential, { requireVerifiedEmail: true });
+    return { googleSub: id.sub, email: id.email.toLowerCase(), name: (dto.name ?? '').trim() || id.name };
+  }
+
+  /** The tracks on offer (from OBIES). */
+  tracks() { return this.obies.listProgrammes().catch(() => []); }
+
+  async apply(dto: ApplyDto) {
+    if (!dto.consentInterview || !dto.consentPdpa) throw new BadRequestException('Please tick both agreements to apply.');
+    const who = await this.identify(dto);
+    const tracks = await this.obies.listProgrammes().catch(() => [] as { id: string; name: string }[]);
+    const byId = new Map(tracks.map((t) => [t.id, t.name]));
+    const trackIds = [...new Set(dto.trackIds)].filter((id) => byId.has(id));
+    if (!trackIds.length) throw new BadRequestException('Please choose at least one track.');
+    const details: Record<string, string> = {};
+    for (const k of DETAIL_KEYS) { const v = String(dto.details?.[k] ?? '').trim().slice(0, 200); if (v) details[k] = v; }
+    const answers = {
+      why: dto.why.trim(), availability: dto.availability, restrictions: (dto.restrictions ?? '').trim(), prior: dto.prior ?? '', priorDetails: (dto.priorDetails ?? '').trim(),
+      consentInterview: 'yes', consentPdpa: 'yes',
+    };
+    const fields = { googleSub: who.googleSub, name: dto.name.trim(), phone: dto.phone.trim(), details, trackIds, trackNames: trackIds.map((id) => byId.get(id)!), answers };
+
+    const existing = await this.model.findOne({ email: who.email }).exec();
+    if (existing && existing.stage !== 'declined') throw new ConflictException('You have already applied. Check the status of your application instead.');
+    let doc: AdmissionDocument;
+    if (existing) { // a declined applicant may apply again
+      Object.assign(existing, fields, { stage: 'review', submittedAt: new Date(), interview: null, declineReason: null });
+      existing.history.push({ action: 'applied again', at: new Date(), by: 'applicant', note: null });
+      doc = await existing.save();
+    } else {
+      doc = await this.model.create({ email: who.email, ...fields, stage: 'review', submittedAt: new Date(), history: [{ action: 'applied', at: new Date(), by: 'applicant', note: null }] });
+    }
+    this.crm.upsertContact({ email: who.email, name: fields.name, phone: fields.phone, source: { type: 'application', refId: String(doc._id), label: 'Programme application' } } as any).catch(() => undefined);
+    void this.send(doc, 'Your application is in', 'We have your application',
+      [p(`Hi ${esc(doc.name)},`), p(`Thank you for applying. Our team will review your application and write to you about the next step, which is a short interview.`),
+       detail('Track:', esc(doc.trackNames.join(', ')))]);
+    return this.view(doc);
+  }
+
+  async mine(dto: MineDto) {
+    const who = await this.identify(dto);
+    const doc = await this.model.findOne({ email: who.email }).exec();
+    return doc ? this.view(doc) : null;
+  }
+
+  /** What the applicant sees about their own application. */
+  private view(a: AdmissionDocument) {
+    return {
+      stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt, trackNames: a.trackNames,
+      interview: a.interview, declineReason: a.stage === 'declined' ? a.declineReason : null,
+    };
+  }
+
+  // ── Staff ───────────────────────────────────────────────
+
+  async list(stage?: string) {
+    const rows = await this.model.find(stage && stage !== 'all' ? { stage } : {}).sort({ updatedAt: -1 }).limit(300).exec();
+    const counts: Record<string, number> = {};
+    for (const s of Object.keys(STAGE_LABEL)) counts[s] = await this.model.countDocuments({ stage: s }).exec();
+    return {
+      counts,
+      items: rows.map((a) => ({
+        id: String(a._id), name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
+        trackNames: a.trackNames, details: a.details, answers: a.answers, interview: a.interview, declineReason: a.declineReason, history: a.history,
+      })),
+    };
+  }
+
+  private async get(id: string): Promise<AdmissionDocument> {
+    const a = await this.model.findById(id).exec().catch(() => null);
+    if (!a) throw new NotFoundException('Application not found');
+    return a;
+  }
+
+  private async move(a: AdmissionDocument, from: AdmissionStage[], to: AdmissionStage, action: string, by: string, note: string | null = null) {
+    if (!from.includes(a.stage)) throw new ConflictException(`This application is at "${STAGE_LABEL[a.stage]}", so that step cannot be done now.`);
+    a.stage = to;
+    a.history.push({ action, at: new Date(), by, note });
+    return a.save();
+  }
+
+  async approve(id: string, by: string) {
+    const a = await this.move(await this.get(id), ['review'], 'interview', 'approved', by);
+    void this.send(a, 'Your application was approved', 'Next: your interview',
+      [p(`Hi ${esc(a.name)},`), p(`Good news: your application was approved. We will email you the date and time of your short interview shortly.`)]);
+    return a;
+  }
+
+  async schedule(id: string, dto: ScheduleInterviewDto, by: string) {
+    const a = await this.get(id);
+    if (a.stage !== 'interview') throw new ConflictException('A meeting can be set once the application is approved.');
+    const at = new Date(dto.at);
+    if (at.getTime() < Date.now() - 60_000) throw new BadRequestException('Pick a time in the future.');
+    const again = !!a.interview;
+    a.interview = { at, durationMin: dto.durationMin, link: dto.link?.trim() || null, note: dto.note?.trim() || null };
+    a.history.push({ action: again ? 'interview rescheduled' : 'interview scheduled', at: new Date(), by, note: null });
+    await a.save();
+    const when = at.toLocaleString('en-SG', { timeZone: 'Asia/Singapore', dateStyle: 'full', timeStyle: 'short' }) + ' (Singapore time)';
+    void this.send(a, again ? 'Your interview was rescheduled' : 'Your interview is booked', 'Your interview',
+      [p(`Hi ${esc(a.name)},`), p(`Your interview is ${again ? 'now ' : ''}set.`), detail('When:', esc(when)), detail('Length:', `${a.interview.durationMin} minutes`),
+       a.interview.link ? detail('Join:', `<a href="${esc(a.interview.link)}">${esc(a.interview.link)}</a>`) : '', a.interview.note ? p(esc(a.interview.note)) : '']);
+    return a;
+  }
+
+  async ready(id: string, by: string) {
+    const cur = await this.get(id);
+    if (cur.stage === 'interview' && !cur.interview) throw new BadRequestException('Schedule the interview first.');
+    const a = await this.move(cur, ['interview'], 'ready', 'ready to enrol', by);
+    void this.send(a, 'You are ready to enrol', 'You are in: choose your membership',
+      [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. The last step is to choose your membership and pay. Your courses open as soon as the payment is confirmed.`),
+       emailButton('Choose your membership', `${siteUrl()}/membership`)]);
+    return a;
+  }
+
+  async decline(id: string, dto: DeclineDto, by: string) {
+    const cur = await this.get(id);
+    const a = await this.move(cur, ['review', 'interview', 'ready'], 'declined', 'declined', by, dto.reason ?? null);
+    a.declineReason = dto.reason?.trim() || null;
+    await a.save();
+    void this.send(a, 'About your application', 'Your application',
+      [p(`Hi ${esc(a.name)},`), p(`Thank you for your interest. We are not able to offer you a place this time.`), a.declineReason ? p(esc(a.declineReason)) : '']);
+    return a;
+  }
+
+  /** A membership just became active: if this person applied and was ready, they are now enrolled. */
+  async onMembershipActive(email: string): Promise<void> {
+    const a = await this.model.findOne({ email: email.toLowerCase(), stage: 'ready' }).exec();
+    if (!a) return;
+    a.stage = 'enrolled';
+    a.history.push({ action: 'enrolled', at: new Date(), by: 'system', note: 'membership active' });
+    await a.save();
+  }
+
+  private send(a: AdmissionDocument, subject: string, preheading: string, body: string[]) {
+    return this.mail.sendBestEffort({ to: a.email, subject, html: brandedEmail({ preheading, preview: subject, body: body.join('') }) })
+      .catch((err: unknown) => { this.logger.warn(`Application email failed: ${(err as Error)?.message}`); return false; });
+  }
+}

@@ -9,6 +9,9 @@ import { MembershipsController } from './memberships.controller';
 import { MembershipsService } from './memberships.service';
 import { MembershipsCron } from './memberships.cron';
 import { ObiesAccessService } from './obies-access.service';
+import { Admission, AdmissionSchema } from './admissions/entities/admission.entity';
+import { AdmissionsService } from './admissions/admissions.service';
+import { AdmissionsController } from './admissions/admissions.controller';
 import { CrmModule } from '../crm/crm.module';
 import { MailModule } from '../mail/mail.module';
 // PaynowModule exports PaynowService; the enrolment, sponsor and ticket flows
@@ -27,14 +30,15 @@ import { SubscribersModule } from '../subscribers/subscribers.module';
     MongooseModule.forFeature([
       { name: Membership.name, schema: MembershipSchema },
       { name: MembershipPlan.name, schema: MembershipPlanSchema },
+      { name: Admission.name, schema: AdmissionSchema },
     ]),
     CrmModule,
     MailModule,
     PaynowModule,
     SubscribersModule,
   ],
-  controllers: [MembershipsController],
-  providers: [MembershipsService, MembershipsCron, ObiesAccessService],
+  controllers: [MembershipsController, AdmissionsController],
+  providers: [MembershipsService, MembershipsCron, ObiesAccessService, AdmissionsService],
   // BlogModule and NewsletterModule import this. Their controllers call
   // viewerFor() for the members-only content gate; their services reach
   // activeMemberEmails() through announceToMembers to tell the membership

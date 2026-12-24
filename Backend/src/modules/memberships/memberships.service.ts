@@ -17,6 +17,7 @@ import { SubscribersService } from '../subscribers/subscribers.service';
 import { ANONYMOUS, memberViewer, type Viewer } from '../../common/viewer';
 import { brandedEmail, bullets, detail, p, strong } from '../../common/email-layout';
 import { ObiesAccessService } from './obies-access.service';
+import { AdmissionsService } from './admissions/admissions.service';
 import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
@@ -76,6 +77,7 @@ export class MembershipsService {
     private readonly paynow: PaynowService,
     private readonly subscribers: SubscribersService,
     private readonly obies: ObiesAccessService,
+    private readonly admissions: AdmissionsService,
   ) {}
 
   // ── Plans ──────────────────────────────────────────────────────────────
@@ -601,6 +603,7 @@ export class MembershipsService {
 
     await this.applyPerks(activated);
     void this.obies.sync(activated); // opens the member's courses in OBIES (retried if it cannot be reached)
+    void this.admissions.onMembershipActive(activated.email).catch(() => undefined); // a ready applicant is now enrolled
     void this.sendWelcome(activated);
     return activated;
   }

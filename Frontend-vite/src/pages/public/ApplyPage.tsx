@@ -1,0 +1,229 @@
+import { useEffect, useState } from "react";
+import { Helmet } from "react-helmet-async";
+import MarketingShell from "@/components/site/MarketingShell";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Section";
+import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { PhoneField } from "@/components/ui/PhoneField";
+import { GoogleGIcon, GoogleSignInButton, googleSignInConfigured } from "@/components/ui/GoogleSignIn";
+import { readGoogleProfile } from "@/lib/googleProfile";
+import { apiJson } from "@/lib/adminFetch";
+
+type Track = { id: string; name: string };
+type Status = {
+  stage: "review" | "interview" | "ready" | "enrolled" | "declined";
+  stageLabel: string;
+  trackNames: string[];
+  interview: { at: string; durationMin: number; link: string | null; note: string | null } | null;
+  declineReason: string | null;
+} | null;
+
+const AVAILABILITY = ["Full Time", "Part Time", "Number of Hours per day", "any restrictions"];
+const STEPS = [
+  { key: "review", label: "Review" },
+  { key: "interview", label: "Interview" },
+  { key: "ready", label: "Payment" },
+  { key: "enrolled", label: "Enrolled" },
+];
+
+function post<T>(path: string, body: unknown) {
+  return apiJson<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+/** Apply to the programme: the form, the interview and the payment all happen on this site. */
+export default function ApplyPage() {
+  const clientId = __GOOGLE_CLIENT_ID__;
+  const gated = googleSignInConfigured(clientId);
+  const [credential, setCredential] = useState<string | null>(null);
+  const [typedEmail, setTypedEmail] = useState("");
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status | undefined>(undefined); // undefined = not asked yet
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [reapply, setReapply] = useState(false);
+
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [d, setD] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<string[]>([]);
+  const [why, setWhy] = useState("");
+  const [availability, setAvailability] = useState("");
+  const [restrictions, setRestrictions] = useState("");
+  const [prior, setPrior] = useState("");
+  const [priorDetails, setPriorDetails] = useState("");
+  const [cI, setCI] = useState(false);
+  const [cP, setCP] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const who = gated ? (credential ? { credential } : null) : typedEmail.includes("@") ? { email: typedEmail } : null;
+
+  useEffect(() => {
+    void apiJson<Track[]>("/admissions/tracks").then(setTracks).catch(() => setTracks([]));
+  }, []);
+
+  useEffect(() => {
+    if (credential) setName(readGoogleProfile(credential).name || "");
+  }, [credential]);
+
+  useEffect(() => {
+    if (!who) { setStatus(undefined); return; }
+    if (!gated) return; // typed address: asked on demand
+    let cancelled = false;
+    post<Status>("/admissions/mine", who).then((s) => { if (!cancelled) setStatus(s ?? null); }).catch(() => { if (!cancelled) setStatus(null); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [credential]);
+
+  async function checkTyped() {
+    if (!who) return;
+    setBusy(true);
+    try { setStatus((await post<Status>("/admissions/mine", who)) ?? null); } catch { setStatus(null); } finally { setBusy(false); }
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!who) return;
+    setError(null);
+    if (!picked.length) return setError("Please choose at least one track.");
+    if (!availability) return setError("Please tell us your availability.");
+    if (!cI || !cP) return setError("Please tick both agreements.");
+    setBusy(true);
+    try {
+      const s = await post<Status>("/admissions/apply", {
+        ...who, name, phone, details: d, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP,
+      });
+      setStatus(s); setReapply(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally { setBusy(false); }
+  }
+
+  const showForm = who && status !== undefined && (status === null || (status.stage === "declined" && reapply));
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
+
+  return (
+    <MarketingShell>
+      <Helmet><title>Apply — SingAdvisor</title></Helmet>
+      <Section>
+        <div className="container-page max-w-2xl">
+          <p className="text-sm font-medium uppercase tracking-wide text-[var(--accent)]">Programme application</p>
+          <h1 className="mt-3 text-4xl md:text-5xl">Apply to join</h1>
+          <p className="mt-4 text-lg leading-relaxed text-[var(--text-secondary)]">
+            Fill in one form, meet us for a short interview, then choose your membership. Your training courses open as soon as you are in.
+          </p>
+
+          {!who && (
+            <div className="mt-8 flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-sunken px-5 py-8 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--surface)] shadow-[var(--shadow-soft)]"><GoogleGIcon /></span>
+              <p className="max-w-xs text-sm text-[var(--text-secondary)]">Start by signing in with Google. Everything about your application is tied to that account.</p>
+              {gated ? (
+                <div className="w-full max-w-xs">
+                  <GoogleSignInButton clientId={clientId} onCredential={setCredential} onError={setSignInError} />
+                </div>
+              ) : (
+                <div className="w-full max-w-xs"><Input type="email" placeholder="you@example.com" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} /></div>
+              )}
+              {signInError && <p role="alert" className="text-sm font-medium text-red-600">{signInError}</p>}
+            </div>
+          )}
+
+          {who && !gated && status === undefined && (
+            <div className="mt-6"><Button onClick={checkTyped} disabled={busy}>Continue</Button></div>
+          )}
+
+          {who && gated && status === undefined && <p className="mt-8 text-sm text-[var(--text-secondary)]">Checking your application…</p>}
+
+          {status && !showForm && (
+            <div className="mt-8 flex flex-col gap-5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-6">
+              <div>
+                <p className="text-sm text-[var(--text-secondary)]">Your application{status.trackNames.length ? ` for ${status.trackNames.join(", ")}` : ""}</p>
+                <p className="mt-1 text-2xl font-semibold">{status.stageLabel}</p>
+              </div>
+              {status.stage !== "declined" && (
+                <ol className="flex flex-wrap gap-2 text-sm">
+                  {STEPS.map((s, i) => {
+                    const at = STEPS.findIndex((x) => x.key === status.stage);
+                    return <li key={s.key} className={`rounded-full border px-3 py-1 ${i < at ? "border-[var(--accent)] text-[var(--accent)]" : i === at ? "bg-[var(--accent)] text-white border-transparent" : "border-[var(--border-subtle)] text-[var(--text-muted)]"}`}>{i + 1}. {s.label}</li>;
+                  })}
+                </ol>
+              )}
+              {status.stage === "review" && <p className="text-sm text-[var(--text-secondary)]">We have your application. We will email you when it has been reviewed.</p>}
+              {status.stage === "interview" && (
+                status.interview ? (
+                  <div className="text-sm">
+                    <p className="font-medium">Your interview: {new Date(status.interview.at).toLocaleString("en-SG", { timeZone: "Asia/Singapore", dateStyle: "full", timeStyle: "short" })} (Singapore time), {status.interview.durationMin} minutes</p>
+                    {status.interview.note && <p className="mt-1 text-[var(--text-secondary)]">{status.interview.note}</p>}
+                    {status.interview.link && <div className="mt-3"><ButtonLink to={status.interview.link}>Join the meeting</ButtonLink></div>}
+                  </div>
+                ) : <p className="text-sm text-[var(--text-secondary)]">Approved. We will email you the date and time of your interview soon.</p>
+              )}
+              {status.stage === "ready" && (
+                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are in. Choose your membership and pay to open your courses.</p><div className="mt-3"><ButtonLink to="/membership">Choose your membership</ButtonLink></div></div>
+              )}
+              {status.stage === "enrolled" && (
+                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Your courses are open.</p><div className="mt-3"><ButtonLink to="/learn/store">Go to your courses</ButtonLink></div></div>
+              )}
+              {status.stage === "declined" && (
+                <div className="text-sm">
+                  <p className="text-[var(--text-secondary)]">We were not able to offer you a place this time.{status.declineReason ? ` ${status.declineReason}` : ""}</p>
+                  <div className="mt-3"><Button variant="secondary" onClick={() => setReapply(true)}>Apply again</Button></div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {showForm && (
+            <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
+              <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
+              <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Date of birth" htmlFor="ap-dob"><Input id="ap-dob" type="date" onChange={set("dob")} /></Field>
+                <Field label="Grade / year" htmlFor="ap-grade"><Input id="ap-grade" onChange={set("grade")} /></Field>
+                <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
+                <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
+              </div>
+              <fieldset className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4">
+                <legend className="px-1 text-sm font-medium">Parent / guardian (if you are under 18)</legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Name" htmlFor="ap-pn"><Input id="ap-pn" onChange={set("parentName")} /></Field>
+                  <Field label="Email" htmlFor="ap-pe"><Input id="ap-pe" type="email" onChange={set("parentEmail")} /></Field>
+                  <Field label="Phone" htmlFor="ap-pp"><Input id="ap-pp" onChange={set("parentPhone")} /></Field>
+                  <Field label="Relationship" htmlFor="ap-pr">
+                    <Select id="ap-pr" onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
+                  </Field>
+                </div>
+              </fieldset>
+
+              <Field label="Which internship track(s) are you interested in?" htmlFor="ap-tracks" required>
+                <div id="ap-tracks" className="flex flex-col gap-2">
+                  {tracks.length === 0 && <p className="text-sm text-[var(--text-muted)]">Tracks could not be loaded. Please try again shortly.</p>}
+                  {tracks.map((t) => (
+                    <label key={t.id} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked((x) => e.target.checked ? [...x, t.id] : x.filter((i) => i !== t.id))} />
+                      {t.name}
+                    </label>
+                  ))}
+                </div>
+              </Field>
+              <Field label="Why do you want to join this internship program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
+              <Field label="What is your availability?" htmlFor="ap-av" required>
+                <Select id="ap-av" value={availability} onChange={(e) => setAvailability(e.target.value)} required><option value="">Choose</option>{AVAILABILITY.map((a) => <option key={a}>{a}</option>)}</Select>
+              </Field>
+              <Field label="If any restrictions or hours per day please specify" htmlFor="ap-rs"><Input id="ap-rs" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} /></Field>
+              <Field label="Have you attended any similar training programs before?" htmlFor="ap-pr2">
+                <Select id="ap-pr2" value={prior} onChange={(e) => setPrior(e.target.value)}><option value="">Choose</option><option>Yes</option><option>No</option></Select>
+              </Field>
+              {prior === "Yes" && <Field label="If yes, please specify" htmlFor="ap-pd"><Input id="ap-pd" value={priorDetails} onChange={(e) => setPriorDetails(e.target.value)} /></Field>}
+
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cI} onChange={(e) => setCI(e.target.checked)} />I understand there will be a short interview I need to attend before selection</label>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of internship administration, communication, and related activities.</span></label>
+
+              {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
+              <div><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send my application"}</Button></div>
+            </form>
+          )}
+        </div>
+      </Section>
+    </MarketingShell>
+  );
+}

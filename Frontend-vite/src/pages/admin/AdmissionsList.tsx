@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useState } from "react";
+import { apiJson } from "@/lib/adminFetch";
+import { AdminEmpty, PageHeading } from "@/components/admin/AdminUI";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input, Textarea } from "@/components/ui/Field";
+
+type Item = {
+  id: string; name: string; email: string; phone: string; stage: string; stageLabel: string; submittedAt: string | null; trackNames: string[];
+  details: Record<string, string>; answers: Record<string, string>; declineReason: string | null;
+  interview: { at: string; durationMin: number; link: string | null; note: string | null } | null;
+  history: { action: string; at: string; by: string | null; note: string | null }[];
+};
+type Data = { counts: Record<string, number>; items: Item[] };
+
+const FILTERS = [
+  { key: "review", label: "To review" }, { key: "interview", label: "Interview" }, { key: "ready", label: "Ready to pay" },
+  { key: "enrolled", label: "Enrolled" }, { key: "declined", label: "Declined" }, { key: "all", label: "All" },
+];
+const TONE: Record<string, "success" | "accent" | "neutral"> = { enrolled: "success", review: "accent", interview: "accent", ready: "accent", declined: "neutral" };
+const post = (path: string, body?: unknown) =>
+  apiJson(path, { admin: true, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+
+/** The pipeline for programme applications: review, interview, ready to pay, enrolled. */
+export default function AdmissionsList() {
+  const [filter, setFilter] = useState("review");
+  const [data, setData] = useState<Data | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [form, setForm] = useState<{ at: string; durationMin: string; link: string; note: string }>({ at: "", durationMin: "30", link: "", note: "" });
+  const [reason, setReason] = useState("");
+
+  const load = useCallback(async () => {
+    setData(await apiJson<Data>(`/admissions/admin?stage=${filter}`, { admin: true }));
+  }, [filter]);
+  useEffect(() => { void load().catch(() => setData({ counts: {}, items: [] })); }, [load]);
+
+  async function act(id: string, what: string, body?: unknown, done = "Done.") {
+    setBusy(id); setMsg(null);
+    try { await post(`/admissions/admin/${id}/${what}`, body); setMsg({ ok: true, text: done }); await load(); }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+    finally { setBusy(null); }
+  }
+
+  return (
+    <div>
+      <PageHeading title="Applications" description="Applicants from the Apply page: review, interview, then they choose a membership and pay. Their courses open when the payment is verified." />
+      <div className="mb-5 flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <button key={f.key} onClick={() => setFilter(f.key)} className={`rounded-full border px-3 py-1 text-sm ${filter === f.key ? "bg-[var(--accent)] text-white border-transparent" : "border-[var(--border-subtle)]"}`}>
+            {f.label}{f.key !== "all" && data ? ` (${data.counts[f.key] ?? 0})` : ""}
+          </button>
+        ))}
+      </div>
+      {msg && <p role="status" className={`mb-4 text-sm font-medium ${msg.ok ? "text-green-700" : "text-red-600"}`}>{msg.text}</p>}
+      {!data ? <p className="text-sm text-[var(--text-secondary)]">Loading…</p> : data.items.length === 0 ? <AdminEmpty title="Nothing here" description="No applications at this step." /> : (
+        <ul className="flex flex-col gap-3">
+          {data.items.map((a) => (
+            <li key={a.id} className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4">
+              <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setOpen(open === a.id ? null : a.id)}>
+                <span><span className="font-medium">{a.name}</span> <span className="text-sm text-[var(--text-secondary)]">{a.email} · {a.phone}</span></span>
+                <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">{a.trackNames.join(", ")} <Badge tone={TONE[a.stage] ?? "neutral"}>{a.stageLabel}</Badge></span>
+              </button>
+              {open === a.id && (
+                <div className="mt-4 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-4 text-sm">
+                  <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                    {Object.entries({ ...a.details, why: a.answers.why, availability: a.answers.availability, restrictions: a.answers.restrictions, "attended before": a.answers.prior, "attended details": a.answers.priorDetails }).filter(([, v]) => v).map(([k, v]) => (
+                      <div key={k} className="flex gap-2"><dt className="min-w-28 text-[var(--text-muted)]">{k}</dt><dd>{v}</dd></div>
+                    ))}
+                  </dl>
+                  {a.interview && <p><strong>Interview:</strong> {new Date(a.interview.at).toLocaleString("en-SG", { timeZone: "Asia/Singapore", dateStyle: "medium", timeStyle: "short" })}, {a.interview.durationMin} min {a.interview.link && <a className="underline" href={a.interview.link} target="_blank" rel="noreferrer">link</a>}</p>}
+                  {a.stage === "review" && <div className="flex gap-2"><Button disabled={busy === a.id} onClick={() => act(a.id, "approve", undefined, "Approved. The applicant was emailed.")}>Approve</Button></div>}
+                  {a.stage === "interview" && (
+                    <div className="flex flex-col gap-3 rounded-[var(--radius-card)] surface-sunken p-3">
+                      <p className="font-medium">{a.interview ? "Reschedule the interview" : "Schedule the interview"}</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Input type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} aria-label="Date and time (Singapore)" />
+                        <Input type="number" min={5} max={480} value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} aria-label="Minutes" />
+                        <Input className="sm:col-span-2" placeholder="Meeting link (Google Meet, Zoom...)" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+                        <Input className="sm:col-span-2" placeholder="Note for the applicant (optional)" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button disabled={busy === a.id || !form.at} onClick={() => act(a.id, "interview", { at: new Date(`${form.at}:00+08:00`).toISOString(), durationMin: Number(form.durationMin), link: form.link || undefined, note: form.note || undefined }, "Interview saved and the applicant was emailed.")}>{a.interview ? "Reschedule" : "Schedule"}</Button>
+                        {a.interview && <Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "ready", undefined, "Marked ready: the applicant was told to choose a membership.")}>Interview done: ready to pay</Button>}
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)]">Times are Singapore time.</p>
+                    </div>
+                  )}
+                  {["review", "interview", "ready"].includes(a.stage) && (
+                    <div className="flex flex-col gap-2">
+                      <Textarea rows={2} placeholder="Reason, shown to the applicant (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
+                      <div><Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "decline", { reason: reason || undefined }, "Declined. The applicant was emailed.")}>Decline</Button></div>
+                    </div>
+                  )}
+                  <ul className="text-xs text-[var(--text-muted)]">{a.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString("en-SG", { timeZone: "Asia/Singapore" })} · {h.action}{h.by ? ` · ${h.by}` : ""}{h.note ? ` · ${h.note}` : ""}</li>)}</ul>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Membership, MembershipDocument } from './entities/membership.entity';
+import { Admission, AdmissionDocument } from './admissions/entities/admission.entity';
 
 /**
  * Keeps OBIES (the training store) in step with memberships. Students are managed and pay here; OBIES only serves the courses, and it
@@ -19,6 +20,7 @@ export class ObiesAccessService {
 
   constructor(
     @InjectModel(Membership.name) private readonly model: Model<MembershipDocument>,
+    @InjectModel(Admission.name) private readonly admissions: Model<AdmissionDocument>,
     private readonly config: ConfigService,
   ) {}
 
@@ -48,6 +50,18 @@ export class ObiesAccessService {
     } finally { clearTimeout(timer); }
   }
 
+  /** The OBIES programmes (tracks) an applicant can choose between. */
+  async listProgrammes(): Promise<{ id: string; name: string }[]> {
+    if (!this.enabled) return [];
+    return this.call('GET', '/membership-access/programmes');
+  }
+
+  /** The tracks this person was accepted into (so only those courses open), if they applied here. */
+  private async tracksFor(email: string): Promise<string[]> {
+    const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();
+    return a?.trackIds?.length ? a.trackIds : [];
+  }
+
   /** The OBIES plans (and the courses each includes), for the plan form's dropdown. */
   async listPlans(): Promise<{ id: string; name: string; active: boolean; courses: { id: string; title: string }[] }[]> {
     if (!this.enabled) return [];
@@ -65,7 +79,8 @@ export class ObiesAccessService {
     if (!want && m.obiesSyncState !== 'granted' && m.obiesSyncState !== 'failed') return;
     try {
       if (want) {
-        await this.call('PUT', '/membership-access/access', { email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
+        const programmeIds = await this.tracksFor(m.email);
+        await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'granted', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
       } else {
         await this.call('POST', '/membership-access/access/revoke', { email: m.email, planId: m.obiesPlanId });

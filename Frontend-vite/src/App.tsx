@@ -17,6 +17,8 @@ const AdminLayout = lazy(() => import("@/components/admin/AdminLayout"));
 const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"));
 const ConsultancyList = lazy(() => import("@/pages/admin/ConsultancyList"));
 const MembershipPage = lazy(() => import("@/pages/public/MembershipPage"));
+const ApplyPage = lazy(() => import("@/pages/public/ApplyPage"));
+const AdmissionsList = lazy(() => import("@/pages/admin/AdmissionsList"));
 const MembershipsList = lazy(() => import("@/pages/admin/MembershipsList"));
 const WhatsappCampaigns = lazy(() => import("@/pages/admin/WhatsappCampaigns"));
 const MembershipPlansList = lazy(() => import("@/pages/admin/MembershipPlansList"));
@@ -102,6 +104,7 @@ export default function App() {
         <Route path="/newsletter" element={<NewsletterIndex />} />
         <Route path="/newsletter/:slug" element={<NewsletterDetail />} />
         <Route path="/membership" element={<MembershipPage />} />
+        <Route path="/apply" element={<ApplyPage />} />
 
         {/* ---- admin dashboard -------------------------------------------- */}
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -155,6 +158,7 @@ export default function App() {
               regardless, so the order is for reading, not for correctness. */}
           <Route path="memberships" element={<MembershipsList />} />
           <Route path="whatsapp" element={<WhatsappCampaigns />} />
+          <Route path="admissions" element={<AdmissionsList />} />
           <Route path="memberships/plans" element={<MembershipPlansList />} />
           <Route path="memberships/plans/new" element={<MembershipPlanEdit />} />
           <Route path="memberships/plans/:id" element={<MembershipPlanEdit />} />

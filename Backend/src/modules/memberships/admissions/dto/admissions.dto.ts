@@ -1,0 +1,37 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEmail, IsInt, IsObject, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength,
+} from 'class-validator';
+
+export class ApplyDto {
+  @IsOptional() @IsString() credential?: string;
+  @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+  @IsString() @MinLength(2) @MaxLength(120) name!: string;
+  @IsString() @MinLength(6) @MaxLength(30) @Matches(/^[+\d][\d\s()-]*$/) phone!: string;
+  /** optional extras: dob, grade, school, city, parentName, parentEmail, parentPhone, parentRelation */
+  @IsOptional() @IsObject() details?: Record<string, string>;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(64, { each: true }) trackIds!: string[];
+  @IsString() @MinLength(2) @MaxLength(2000) why!: string;
+  @IsString() @MaxLength(80) availability!: string;
+  @IsOptional() @IsString() @MaxLength(500) restrictions?: string;
+  @IsOptional() @IsString() @MaxLength(10) prior?: string;
+  @IsOptional() @IsString() @MaxLength(1000) priorDetails?: string;
+  @IsBoolean() consentInterview!: boolean;
+  @IsBoolean() consentPdpa!: boolean;
+}
+
+export class MineDto {
+  @IsOptional() @IsString() credential?: string;
+  @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+}
+
+export class ScheduleInterviewDto {
+  @IsDateString() at!: string;
+  @Type(() => Number) @IsInt() @Min(5) @Max(480) durationMin!: number;
+  @IsOptional() @IsUrl({ require_tld: false }) @MaxLength(500) link?: string;
+  @IsOptional() @IsString() @MaxLength(500) note?: string;
+}
+
+export class DeclineDto {
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
