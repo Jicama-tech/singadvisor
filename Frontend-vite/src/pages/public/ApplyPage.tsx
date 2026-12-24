@@ -40,11 +40,25 @@ function Stepper({ at, finished }: { at: number; finished: boolean }) {
             <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full border text-xs ${done ? "border-[var(--accent)] bg-[var(--accent)] text-white" : cur ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]" : "border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)]"}`}>
               {done ? "✓" : i + 1}
             </span>
-            <span className={`text-[11px] leading-tight sm:text-xs ${cur ? "font-semibold" : done ? "" : "text-[var(--text-muted)]"}`}>{st.label}</span>
+            <span className={`text-[11px] leading-tight sm:text-xs ${cur ? "font-semibold" : done ? "hidden sm:block" : "hidden text-[var(--text-muted)] sm:block"}`}>{st.label}</span>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** One box of the form: its own padding, border and shadow, so the form reads as a few clear sections instead of one long strip. */
+const CARD = "rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-raised p-5 shadow-[var(--shadow-soft)] sm:p-7";
+const CHECK_ROW = "flex cursor-pointer items-start gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4 text-sm leading-relaxed hover:border-[var(--accent)]";
+
+function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className={CARD}>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {hint && <p className="mt-1 text-sm text-[var(--text-secondary)]">{hint}</p>}
+      <div className="mt-5 flex flex-col gap-5">{children}</div>
+    </section>
   );
 }
 
@@ -138,38 +152,38 @@ export default function ApplyPage() {
     <MarketingShell>
       <Helmet><title>Apply — SingAdvisor</title></Helmet>
       <Section>
-        <div className="container-page max-w-2xl">
+        <div className="container-page mx-auto max-w-3xl">
           <p className="text-sm font-medium uppercase tracking-wide text-[var(--accent)]">Programme application</p>
-          <h1 className="mt-3 text-4xl md:text-5xl">Apply to join</h1>
-          <p className="mt-4 text-lg leading-relaxed text-[var(--text-secondary)]">
+          <h1 className="mt-3 text-3xl md:text-4xl">Apply to join</h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
             Fill in one form, meet us for a short interview, then choose your membership. Your training courses open as soon as you are in.
           </p>
 
           {who && status !== undefined && <Stepper at={stepAt} finished={status?.stage === "enrolled"} />}
 
           {!who && (
-            <div className="mt-8 flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-sunken px-5 py-8 text-center">
+            <div className="mx-auto mt-8 flex max-w-md flex-col items-center gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-sunken px-6 py-10 text-center sm:px-10">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--surface)] shadow-[var(--shadow-soft)]"><GoogleGIcon /></span>
               <p className="max-w-xs text-sm text-[var(--text-secondary)]">Start by signing in with Google. Everything about your application is tied to that account.</p>
               {gated ? (
-                <div className="w-full max-w-xs">
+                <div className="flex w-full justify-center">
                   <GoogleSignInButton clientId={clientId} onCredential={setCredential} onError={setSignInError} />
                 </div>
               ) : (
-                <div className="w-full max-w-xs"><Input type="email" placeholder="you@example.com" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} /></div>
+                <div className="w-full"><Input type="email" placeholder="you@example.com" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} /></div>
               )}
               {signInError && <p role="alert" className="text-sm font-medium text-red-600">{signInError}</p>}
             </div>
           )}
 
           {who && !gated && !handoff && status === undefined && (
-            <div className="mt-6"><Button onClick={checkTyped} disabled={busy}>Continue</Button></div>
+            <div className="mx-auto mt-6 max-w-md"><Button onClick={checkTyped} disabled={busy} className="w-full">Continue</Button></div>
           )}
 
-          {who && (gated || handoff) && status === undefined && <p className="mt-8 text-sm text-[var(--text-secondary)]">Checking your application…</p>}
+          {who && (gated || handoff) && status === undefined && <p className="mx-auto mt-8 max-w-md rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-5 text-center text-sm text-[var(--text-secondary)]">Checking your application…</p>}
 
           {status && !showForm && (
-            <div className="mt-8 flex flex-col gap-5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-6">
+            <div className={`${CARD} mt-6 flex flex-col gap-5 sm:p-8`}>
               <div>
                 <p className="text-sm text-[var(--text-secondary)]">Your application{status.trackNames.length ? ` for ${status.trackNames.join(", ")}` : ""}</p>
                 <p className="mt-1 text-2xl font-semibold">{status.stageLabel}</p>
@@ -200,18 +214,20 @@ export default function ApplyPage() {
           )}
 
           {showForm && (
-            <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
-              <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
-              <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Date of birth" htmlFor="ap-dob"><Input id="ap-dob" type="date" onChange={set("dob")} /></Field>
-                <Field label="Grade / year" htmlFor="ap-grade"><Input id="ap-grade" onChange={set("grade")} /></Field>
-                <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
-                <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
-              </div>
-              <fieldset className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4">
-                <legend className="px-1 text-sm font-medium">Parent / guardian (if you are under 18)</legend>
-                <div className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={submit} className="mt-6 flex flex-col gap-6">
+              <Block title="About you" hint="So we know who is applying and how to reach you.">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
+                  <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
+                  <Field label="Date of birth" htmlFor="ap-dob"><Input id="ap-dob" type="date" onChange={set("dob")} /></Field>
+                  <Field label="Grade / year" htmlFor="ap-grade"><Input id="ap-grade" onChange={set("grade")} /></Field>
+                  <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
+                  <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
+                </div>
+              </Block>
+
+              <Block title="Parent / guardian" hint="Only if you are under 18.">
+                <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Name" htmlFor="ap-pn"><Input id="ap-pn" onChange={set("parentName")} /></Field>
                   <Field label="Email" htmlFor="ap-pe"><Input id="ap-pe" type="email" onChange={set("parentEmail")} /></Field>
                   <Field label="Phone" htmlFor="ap-pp"><Input id="ap-pp" onChange={set("parentPhone")} /></Field>
@@ -219,34 +235,43 @@ export default function ApplyPage() {
                     <Select id="ap-pr" onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
                   </Field>
                 </div>
-              </fieldset>
+              </Block>
 
-              <Field label="Which internship track(s) are you interested in?" htmlFor="ap-tracks" required>
-                <div id="ap-tracks" className="flex flex-col gap-2">
+              <Block title="Your application" hint="Tell us what you would like to do and when you are free.">
+                <Field label="Which internship track(s) are you interested in?" htmlFor="ap-tracks" required>
+                <div id="ap-tracks" className="flex flex-col gap-3">
                   {tracks.length === 0 && <p className="text-sm text-[var(--text-muted)]">Tracks could not be loaded. Please try again shortly.</p>}
                   {tracks.map((t) => (
-                    <label key={t.id} className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked((x) => e.target.checked ? [...x, t.id] : x.filter((i) => i !== t.id))} />
+                    <label key={t.id} className={`${CHECK_ROW} items-center ${picked.includes(t.id) ? "border-[var(--accent)] bg-[var(--surface-sunken)]" : ""}`}>
+                      <input type="checkbox" className="h-4 w-4 shrink-0" checked={picked.includes(t.id)} onChange={(e) => setPicked((x) => e.target.checked ? [...x, t.id] : x.filter((i) => i !== t.id))} />
                       {t.name}
                     </label>
                   ))}
                 </div>
               </Field>
-              <Field label="Why do you want to join this internship program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
-              <Field label="What is your availability?" htmlFor="ap-av" required>
+                <Field label="Why do you want to join this internship program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="What is your availability?" htmlFor="ap-av" required>
                 <Select id="ap-av" value={availability} onChange={(e) => setAvailability(e.target.value)} required><option value="">Choose</option>{AVAILABILITY.map((a) => <option key={a}>{a}</option>)}</Select>
               </Field>
-              <Field label="If any restrictions or hours per day please specify" htmlFor="ap-rs"><Input id="ap-rs" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} /></Field>
-              <Field label="Have you attended any similar training programs before?" htmlFor="ap-pr2">
+                  <Field label="If any restrictions or hours per day please specify" htmlFor="ap-rs"><Input id="ap-rs" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} /></Field>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Have you attended any similar training programs before?" htmlFor="ap-pr2">
                 <Select id="ap-pr2" value={prior} onChange={(e) => setPrior(e.target.value)}><option value="">Choose</option><option>Yes</option><option>No</option></Select>
               </Field>
-              {prior === "Yes" && <Field label="If yes, please specify" htmlFor="ap-pd"><Input id="ap-pd" value={priorDetails} onChange={(e) => setPriorDetails(e.target.value)} /></Field>}
+                  {prior === "Yes" && <Field label="If yes, please specify" htmlFor="ap-pd"><Input id="ap-pd" value={priorDetails} onChange={(e) => setPriorDetails(e.target.value)} /></Field>}
+                </div>
+              </Block>
 
-              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cI} onChange={(e) => setCI(e.target.checked)} />I understand there will be a short interview I need to attend before selection</label>
-              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of internship administration, communication, and related activities.</span></label>
-
-              {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
-              <div><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send my application"}</Button></div>
+              <section className={`${CARD} flex flex-col gap-4`}>
+                <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cI} onChange={(e) => setCI(e.target.checked)} />I understand there will be a short interview I need to attend before selection</label>
+                <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of internship administration, communication, and related activities.</span></label>
+                {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
+                <div className="flex justify-end pt-1">
+                  <Button type="submit" disabled={busy} className="w-full sm:w-auto sm:min-w-[14rem]">{busy ? "Sending…" : "Send my application"}</Button>
+                </div>
+              </section>
             </form>
           )}
         </div>
