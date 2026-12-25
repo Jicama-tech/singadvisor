@@ -11,36 +11,33 @@ import {
 } from "@/lib/events-client";
 import { cn } from "@/lib/utils";
 
-type Filter = "all" | "upcoming" | "present" | "past";
+type Filter = "all" | "upcoming" | "past";
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "upcoming", label: "Upcoming" },
-  { key: "present", label: "Present" },
   { key: "past", label: "Past" },
 ];
 
 const EMPTY: Record<Filter, { title: string; description: string }> = {
   all: { title: "Nothing scheduled right now", description: "We're planning the next round. Join the newsletter and you'll hear about it first." },
   upcoming: { title: "No upcoming events", description: "We're planning the next round. Join the newsletter and you'll hear about it first." },
-  present: { title: "Nothing is on right now", description: "Events that are happening today will show up here." },
   past: { title: "No past events yet", description: "Once events have taken place they'll be archived here." },
 };
 
 // Same rule as the card badge (EventCard): an event is over once its END has
-// passed. "Present" is one that has started and not yet ended.
+// passed. One that has started but not ended is still "upcoming" here, so it
+// stays in the list people look at first (there is no separate "present" tab).
 function phaseOf(e: EventRow, now: number): Exclude<Filter, "all"> {
-  const start = new Date(e.startDate).getTime();
   const end = new Date(e.endDate || e.startDate).getTime();
-  if (end < now) return "past";
-  if (start > now) return "upcoming";
-  return "present";
+  return end < now ? "past" : "upcoming";
 }
 
 export default function EventsIndex() {
   const [searchParams] = useSearchParams();
   const asked = searchParams.get("show");
   // No filter chosen = every event. (?show=past from older links still works.)
-  const filter: Filter = FILTERS.some((f) => f.key === asked) ? (asked as Filter) : "all";
+  // (?show=present from older links now means upcoming.)
+  const filter: Filter = asked === "present" ? "upcoming" : FILTERS.some((f) => f.key === asked) ? (asked as Filter) : "all";
 
   const [all, setAll] = useState<EventRow[] | null>(null);
 
@@ -63,12 +60,11 @@ export default function EventsIndex() {
     const counts = {
       all: tagged.length,
       upcoming: tagged.filter((t) => t.phase === "upcoming").length,
-      present: tagged.filter((t) => t.phase === "present").length,
       past: tagged.filter((t) => t.phase === "past").length,
     } satisfies Record<Filter, number>;
     const start = (e: EventRow) => new Date(e.startDate).getTime();
-    // Happening now first, then what's coming (soonest first), then the past (newest first).
-    const rank = { present: 0, upcoming: 1, past: 2 } as const;
+    // What's on or coming (soonest start first, so an event under way leads), then the past (newest first).
+    const rank = { upcoming: 0, past: 1 } as const;
     const events = tagged
       .filter((t) => filter === "all" || t.phase === filter)
       .sort((a, b) =>

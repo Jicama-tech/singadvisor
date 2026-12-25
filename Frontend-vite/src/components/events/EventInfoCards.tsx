@@ -60,7 +60,7 @@ export function EventInfoCards({
   return (
     // The page wraps this in container-page; nesting a second one here
     // doubled the max-width and the horizontal padding.
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className={`grid gap-4 sm:grid-cols-2 ${upcoming ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
       <InfoCard icon="calendar" label="When">
         {formatDate(event.startDate)}
         <span className="block text-xs font-normal text-[var(--text-secondary)]">
@@ -77,13 +77,16 @@ export function EventInfoCards({
         )}
       </InfoCard>
 
-      <InfoCard icon="sparkles" label="Admission">
-        {sellsTickets
-          ? `${activePrices.length > 1 ? "From " : ""}${formatPrice(Math.round(from * 100), event.currency)}`
-          : hasBookableSpaces
-            ? "Priced per space"
-            : "Free entry"}
-      </InfoCard>
+      {/* Once an event has ended its price or "Free entry" is no use to anyone, so the card makes way. */}
+      {upcoming && (
+        <InfoCard icon="sparkles" label="Admission">
+          {sellsTickets
+            ? `${activePrices.length > 1 ? "From " : ""}${formatPrice(Math.round(from * 100), event.currency)}`
+            : hasBookableSpaces
+              ? "Priced per space"
+              : "Free entry"}
+        </InfoCard>
+      )}
 
       <InfoCard
         icon="users"
