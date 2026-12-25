@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Panel } from "@/components/admin/AdminUI";
 import { AboutImageField } from "@/components/admin/AboutImageField";
-import { ABOUT_DEFAULTS, resolveAbout, type AboutContent, type AboutKey } from "@/lib/aboutContent";
+import { ABOUT_DEFAULTS, TEAM_EXTRAS, resolveAbout, type AboutContent, type AboutKey } from "@/lib/aboutContent";
 
 /**
  * Settings -> About: the copy on the public About page.
@@ -214,7 +214,7 @@ export function AboutPanel({
       <Panel className="p-6">
         <h3 className="text-base font-semibold text-[var(--text-primary)]">Team members</h3>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Up to six people. Leave a name empty to skip that slot. When at least one person is filled in here, these replace the facilitators on the public page.
+          Up to six people. For each: photo, role, bio, qualifications, public email and links (the same details as an OBIES instructor profile). Leave a name empty to skip that slot. When at least one person is filled in here, these replace the facilitators on the public page.
         </p>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           {TEAM_SLOTS.map((n) => (
@@ -230,6 +230,18 @@ export function AboutPanel({
               <Field label="Short bio" htmlFor={`team${n}Bio`}>
                 <Textarea id={`team${n}Bio`} rows={3} value={values[`team${n}Bio` as AboutKey]} onChange={(e) => set(`team${n}Bio` as AboutKey, e.target.value)} maxLength={1500} />
               </Field>
+              {TEAM_EXTRAS.map((x) => {
+                const k = `team${n}${x.f}` as AboutKey;
+                return (
+                  <Field key={k} label={x.label} htmlFor={k} hint={"hint" in x ? x.hint : undefined}>
+                    {"long" in x && x.long ? (
+                      <Textarea id={k} rows={3} value={values[k]} onChange={(e) => set(k, e.target.value)} maxLength={1000} />
+                    ) : (
+                      <Input id={k} value={values[k]} onChange={(e) => set(k, e.target.value)} maxLength={x.f === "Email" ? 200 : 300} placeholder={x.f === "Email" ? "name@example.com" : x.f === "Qualifications" ? "" : "https://"} />
+                    )}
+                  </Field>
+                );
+              })}
             </div>
           ))}
         </div>

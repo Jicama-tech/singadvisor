@@ -80,10 +80,17 @@ export default function AboutPage() {
   const custom = [1, 2, 3, 4, 5, 6]
     .map((n) => {
       const g = (f: string) => (about as unknown as Record<string, string>)[`team${n}${f}`] ?? "";
-      return { _id: `team-${n}`, name: g("Name").trim(), title: g("Role").trim(), bio: g("Bio").trim(), photo: g("Photo").trim() };
+      const links = ([["Website", "Website"], ["Linkedin", "LinkedIn"], ["Twitter", "X"], ["Instagram", "Instagram"], ["Youtube", "YouTube"], ["Facebook", "Facebook"]] as const)
+        .map(([f, label]) => ({ label, url: g(f).trim() }))
+        .filter((l) => /^https?:\/\//i.test(l.url));
+      return {
+        _id: `team-${n}`, name: g("Name").trim(), title: g("Role").trim(), bio: g("Bio").trim(), photo: g("Photo").trim(),
+        qualifications: g("Qualifications").split("\n").map((q) => q.trim()).filter(Boolean),
+        email: g("Email").trim(), links,
+      };
     })
     .filter((p) => p.name);
-  const team: { _id: string; name: string; title?: string; bio?: string; photo?: string }[] =
+  const team: { _id: string; name: string; title?: string; bio?: string; photo?: string; qualifications?: string[]; email?: string; links?: { label: string; url: string }[] }[] =
     custom.length > 0 ? custom : trainers;
 
   return (
@@ -247,6 +254,21 @@ export default function AboutPage() {
                   <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                     {t.bio}
                   </p>
+                  {!!t.qualifications?.length && (
+                    <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm text-[var(--text-secondary)]">
+                      {t.qualifications.map((q) => <li key={q}>{q}</li>)}
+                    </ul>
+                  )}
+                  {(t.email || !!t.links?.length) && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {t.email && (
+                        <a href={`mailto:${t.email}`} className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--accent)] hover:underline">{t.email}</a>
+                      )}
+                      {t.links?.map((l) => (
+                        <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--accent)] hover:underline">{l.label}</a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

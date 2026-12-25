@@ -7,7 +7,7 @@
  * "unedited" means. A blank override falls back to the default here.
  */
 
-export type AboutContent = {
+type AboutBase = {
   metaDescription: string;
   heroEyebrow: string;
   heroTitle: string;
@@ -68,9 +68,25 @@ export type AboutContent = {
   visionImage: string;
 };
 
+/** Per-person extras, the same details as an OBIES instructor profile. */
+export const TEAM_EXTRAS = [
+  { f: "Qualifications", label: "Qualifications", hint: "One per line.", long: true },
+  { f: "Email", label: "Public email" },
+  { f: "Website", label: "Website" },
+  { f: "Linkedin", label: "LinkedIn" },
+  { f: "Twitter", label: "X (Twitter)" },
+  { f: "Instagram", label: "Instagram" },
+  { f: "Youtube", label: "YouTube" },
+  { f: "Facebook", label: "Facebook" },
+] as const;
+type TeamExtraKey = `team${1 | 2 | 3 | 4 | 5 | 6}${(typeof TEAM_EXTRAS)[number]["f"]}`;
+export type AboutContent = AboutBase & Record<TeamExtraKey, string>;
 export type AboutKey = keyof AboutContent;
 
+const TEAM_EXTRA_DEFAULTS = Object.fromEntries([1, 2, 3, 4, 5, 6].flatMap((n) => TEAM_EXTRAS.map((e) => [`team${n}${e.f}`, ""]))) as Record<TeamExtraKey, string>;
+
 export const ABOUT_DEFAULTS: AboutContent = {
+  ...TEAM_EXTRA_DEFAULTS,
   metaDescription:
     "SingAdvisor is a Singapore learning and consultancy practice working with students, corporate teams and professionals since 2016.",
   heroEyebrow: "About",

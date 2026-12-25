@@ -70,7 +70,17 @@ export const ABOUT_FIELD_KEYS = [
   'visionImage',
 ] as const;
 
-export type AboutFieldKey = (typeof ABOUT_FIELD_KEYS)[number];
+/**
+ * Extra details for each of the six team slots, the same as an instructor's profile in OBIES: qualifications (one per line),
+ * a public email and links. Kept as flat keys like the rest so one save still merges key by key.
+ */
+export const TEAM_SLOT_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
+export const TEAM_EXTRA_FIELDS = ['Qualifications', 'Email', 'Website', 'Linkedin', 'Twitter', 'Instagram', 'Youtube', 'Facebook'] as const;
+export type TeamExtraKey = `team${(typeof TEAM_SLOT_NUMBERS)[number]}${(typeof TEAM_EXTRA_FIELDS)[number]}`;
+const TEAM_EXTRA_KEYS = TEAM_SLOT_NUMBERS.flatMap((n) => TEAM_EXTRA_FIELDS.map((f) => `team${n}${f}` as TeamExtraKey));
+const ALL_KEYS: readonly string[] = [...ABOUT_FIELD_KEYS, ...TEAM_EXTRA_KEYS];
+
+export type AboutFieldKey = (typeof ABOUT_FIELD_KEYS)[number] | TeamExtraKey;
 export type AboutContent = Partial<Record<AboutFieldKey, string>>;
 
 /** Generous for the story, but stops a pasted book. */
@@ -85,9 +95,25 @@ export function sanitizeAbout(input: unknown): AboutContent {
   const out: AboutContent = {};
   if (!input || typeof input !== 'object') return out;
   const src = input as Record<string, unknown>;
-  for (const key of ABOUT_FIELD_KEYS) {
+  for (const key of ALL_KEYS as readonly AboutFieldKey[]) {
     const v = src[key];
-    if (typeof v === 'string') out[key] = v.trim().slice(0, ABOUT_FIELD_MAX);
+    if (typeof v !== 'string') continue;
+    out[key] = cleanValue(key, v);
   }
   return out;
+}
+
+const LINK_FIELDS = ['Website', 'Linkedin', 'Twitter', 'Instagram', 'Youtube', 'Facebook'];
+
+/** Links must be http(s) addresses and the email must look like one; anything else is stored blank, never as something clickable. */
+function cleanValue(key: string, raw: string): string {
+  const v = raw.trim();
+  const field = /^team[1-6](.+)$/.exec(key)?.[1];
+  if (field === 'Qualifications') return v.split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 1000);
+  if (field === 'Email') return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(v) && v.length <= 200 ? v : '';
+  if (field && LINK_FIELDS.includes(field)) {
+    if (!v) return '';
+    try { const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`); return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.') ? u.toString().slice(0, 300) : ''; } catch { return ''; }
+  }
+  return v.slice(0, ABOUT_FIELD_MAX);
 }
