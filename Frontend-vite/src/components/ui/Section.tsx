@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HeroArt, type HeroArtName } from "@/components/ui/HeroArt";
 import { cn } from "@/lib/utils";
 
 export function Section({
@@ -68,11 +69,14 @@ export function PageHero({
   title,
   description,
   children,
+  art,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   children?: ReactNode;
+  /** Animated vector picture for the header (see HeroArt). Beside the text on wide screens, below it on smaller ones. */
+  art?: HeroArtName;
 }) {
   return (
     // `[&+section]:pt-10` trims the following section's top padding: a hero's
@@ -94,6 +98,12 @@ export function PageHero({
           </p>
           {children && <div className="mt-8">{children}</div>}
         </div>
+        {art && (
+          <HeroArt
+            name={art}
+            className="mx-auto mt-8 h-40 w-auto max-w-full sm:h-48 xl:absolute xl:right-6 xl:top-1/2 xl:mt-0 xl:h-[290px] xl:-translate-y-1/2 2xl:h-[320px]"
+          />
+        )}
       </div>
     </div>
   );

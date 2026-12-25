@@ -53,6 +53,7 @@ export default function NewsletterIndex() {
       </Helmet>
 
       <PageHero
+        art="newsletter"
         eyebrow="Newsletter"
         title="Notes worth a few minutes"
         description="Short issues we send out as we learn things worth sharing — no fluff, just what's useful."

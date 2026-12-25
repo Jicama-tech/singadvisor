@@ -96,6 +96,7 @@ export default function EventsIndex() {
       </Helmet>
 
       <PageHero
+        art="events"
         eyebrow="Events"
         title="Show up, learn something, meet someone"
         description="Half-day masterclasses, full-day bootcamps and evening gatherings. Most are free; the paid ones are priced to cover the room and the food."

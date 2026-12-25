@@ -121,6 +121,7 @@ export default function BlogIndex() {
       </Helmet>
 
       <PageHero
+        art="blog"
         eyebrow="Blog"
         title="What we've learned doing the work"
         description="Notes from our facilitators and consultants — what worked, what didn't, and the things we changed our minds about."
