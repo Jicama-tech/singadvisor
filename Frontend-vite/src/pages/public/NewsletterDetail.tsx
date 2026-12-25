@@ -12,7 +12,6 @@ import {
 import { withBackendUrl } from "@/lib/media-url";
 import { SITE } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
-import { MembershipPromo } from "@/components/site/MembershipPromo";
 import { MemberContentGate } from "@/components/site/MemberContentGate";
 
 export default function NewsletterDetail() {
@@ -97,7 +96,6 @@ export default function NewsletterDetail() {
    * -1 on an issue of one or two stories: there is no middle to speak of, and
    * an advert after the first of two reads as half the issue being an advert.
    */
-  const promoAfter = stories.length >= 3 ? Math.ceil(stories.length / 2) - 1 : -1;
   const lead = stories[0];
 
   const articleLd = {
@@ -226,9 +224,6 @@ export default function NewsletterDetail() {
                 )}
               </section>
 
-              {/* Between two pieces, never after the last one — an advert at the
-                  foot of an issue is only seen by people who already read it all. */}
-              {i === promoAfter && <MembershipPromo />}
               </Fragment>
             ))}
           </div>

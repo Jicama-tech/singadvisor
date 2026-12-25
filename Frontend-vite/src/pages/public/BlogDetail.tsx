@@ -15,7 +15,6 @@ import {
   fetchPosts,
   type PostDoc,
 } from "@/lib/contentClient";
-import { MembershipPromo } from "@/components/site/MembershipPromo";
 import { MemberContentGate } from "@/components/site/MemberContentGate";
 import { withBackendUrl } from "@/lib/media-url";
 import { SITE } from "@/lib/constants";
@@ -299,7 +298,6 @@ export default function BlogDetail() {
             {post.content !== undefined ? (
               <ArticleBody
                 content={post.content}
-                interject={post.membersOnly ? undefined : <MembershipPromo />}
               />
             ) : (
               <MemberContentGate
