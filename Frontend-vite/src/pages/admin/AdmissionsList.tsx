@@ -39,7 +39,11 @@ export default function AdmissionsList() {
   const load = useCallback(async () => {
     setData(await apiJson<Data>(`/admissions/admin?stage=${filter}`, { admin: true }));
   }, [filter]);
-  useEffect(() => { void load().catch(() => setData({ counts: {}, items: [] })); }, [load]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  useEffect(() => {
+    setLoadError(null);
+    void load().catch((e) => { setLoadError((e as Error).message || "Could not load the applications."); setData({ counts: {}, items: [] }); });
+  }, [load]);
 
   async function act(id: string, what: string, body?: unknown, done = "Done.") {
     setBusy(id); setMsg(null);
@@ -77,18 +81,19 @@ export default function AdmissionsList() {
         ))}
       </div>
       {msg && <p role="status" className={`mb-4 text-sm font-medium ${msg.ok ? "text-green-700" : "text-red-600"}`}>{msg.text}</p>}
-      {!data ? <p className="text-sm text-[var(--text-secondary)]">Loading…</p> : data.items.length === 0 ? <AdminEmpty title="Nothing here" description="No applications at this step." /> : (
+      {loadError && <p role="alert" className="mb-4 rounded-[var(--radius-card)] border border-red-300 p-3 text-sm text-red-600">We could not load the applications: {loadError}</p>}
+      {!data ? <p className="text-sm text-[var(--text-secondary)]">Loading…</p> : data.items.length === 0 && !loadError ? <AdminEmpty title="Nothing here" description="No applications at this step." /> : (
         <ul className="flex flex-col gap-3">
           {data.items.map((a) => (
             <li key={a.id} className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4">
               <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setOpen(open === a.id ? null : a.id)}>
                 <span><span className="font-medium">{a.name}</span> <span className="text-sm text-[var(--text-secondary)]">{a.email} · {a.phone}</span></span>
-                <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">{a.trackNames.join(", ")} <Badge tone={TONE[a.stage] ?? "neutral"}>{a.stageLabel}</Badge></span>
+                <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">{(a.trackNames ?? []).join(", ")} <Badge tone={TONE[a.stage] ?? "neutral"}>{a.stageLabel}</Badge></span>
               </button>
               {open === a.id && (
                 <div className="mt-4 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-4 text-sm">
                   <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                    {Object.entries({ ...a.details, why: a.answers.why, availability: a.answers.availability, restrictions: a.answers.restrictions, "attended before": a.answers.prior, "attended details": a.answers.priorDetails }).filter(([, v]) => v).map(([k, v]) => (
+                    {Object.entries({ ...a.details, why: a.answers?.why, availability: a.answers?.availability, restrictions: a.answers?.restrictions, "attended before": a.answers?.prior, "attended details": a.answers?.priorDetails }).filter(([, v]) => v).map(([k, v]) => (
                       <div key={k} className="flex gap-2"><dt className="min-w-28 text-[var(--text-muted)]">{k}</dt><dd>{v}</dd></div>
                     ))}
                   </dl>
@@ -134,7 +139,7 @@ export default function AdmissionsList() {
                       <div><Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "decline", { reason: reason || undefined }, "Declined. The applicant was emailed.")}>Decline</Button></div>
                     </div>
                   )}
-                  <ul className="text-xs text-[var(--text-muted)]">{a.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString("en-SG", { timeZone: "Asia/Singapore" })} · {h.action}{h.by ? ` · ${h.by}` : ""}{h.note ? ` · ${h.note}` : ""}</li>)}</ul>
+                  <ul className="text-xs text-[var(--text-muted)]">{(a.history ?? []).map((h, i) => <li key={i}>{new Date(h.at).toLocaleString("en-SG", { timeZone: "Asia/Singapore" })} · {h.action}{h.by ? ` · ${h.by}` : ""}{h.note ? ` · ${h.note}` : ""}</li>)}</ul>
                 </div>
               )}
             </li>

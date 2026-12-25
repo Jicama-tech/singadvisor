@@ -7,6 +7,7 @@ import { tabForPath } from "@/lib/access-tabs";
 import { isEventsDashboardRoute } from "@/components/admin/EventsNestedNav";
 import { isLandingDashboardRoute } from "@/components/admin/LandingNestedNav";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 /**
  * The persistent admin layout: a single parent route (/admin) renders this
@@ -59,12 +60,16 @@ export default function AdminLayout() {
           if (res.ok) {
             const me = (await res.json()) as { accessTabs?: string[] };
             setOpTabs(me.accessTabs ?? []);
+          } else {
+            // could not refresh (a server error): use the access the sign-in carried, never wait here forever
+            setOpTabs(user?.tabs ?? []);
           }
         } catch {
-          setOpTabs([]);
+          setOpTabs(user?.tabs ?? []);
         }
       })();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.role]);
 
   useEffect(() => {
@@ -115,7 +120,10 @@ export default function AdminLayout() {
           </div>
         </div>
       ) : (
-        <Outlet />
+        // a page that fails shows a message and keeps the menu, instead of a blank screen
+        <ErrorBoundary key={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       )}
     </AdminShell>
   );
