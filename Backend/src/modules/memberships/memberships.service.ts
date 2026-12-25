@@ -20,6 +20,7 @@ import { ObiesAccessService } from './obies-access.service';
 import { AdmissionsService } from './admissions/admissions.service';
 import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
+import { StartApplicantMembershipDto } from './dto/start-applicant-membership.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
 import {
@@ -273,6 +274,11 @@ export class MembershipsService {
     }
 
     const identity = await this.identify(dto);
+    return this.createPurchase(plan, identity, dto.phone, dto.company ?? null);
+  }
+
+  /** The sale itself, once the buyer is known: used by the public purchase route and by an accepted applicant paying from the Apply page. */
+  private async createPurchase(plan: MembershipPlanDocument, identity: { googleSub: string | null; email: string; name: string }, phone: string, company: string | null) {
     const email = identity.email.toLowerCase();
 
     // Checked here for a clear message rather than left to the partial unique
@@ -331,8 +337,8 @@ export class MembershipsService {
       googleSub: identity.googleSub,
       email,
       name: identity.name,
-      phone: dto.phone,
-      company: dto.company ?? null,
+      phone,
+      company,
       planId: plan._id,
       planName: plan.name,
       perks: plan.perks,
@@ -365,6 +371,21 @@ export class MembershipsService {
       detail('Email:', escapeHtml(membership.email)), detail('Amount:', escapeHtml(formatAmount(membership.amountCents, membership.currency))),
       emailButton('Open memberships', `${siteUrl()}/admin/memberships`)]);
     return this.membershipView(membership);
+  }
+
+  /**
+   * Public — an accepted applicant (stage "ready") pays for their membership on the Apply page itself.
+   * The person is the one proven by the Apply page's own sign-in; their name and phone come from their application.
+   * When only one plan is on sale it is chosen for them. Asking again returns the payment they already started.
+   */
+  async startForApplicant(dto: StartApplicantMembershipDto) {
+    const who = await this.admissions.readyApplicant(dto);
+    const plans = await this.listPublishedPlans();
+    const plan = dto.planId ? plans.find((p) => String(p._id) === dto.planId) : plans.length === 1 ? plans[0] : undefined;
+    if (!plan) throw new BadRequestException(plans.length ? 'Please choose a membership plan.' : 'No membership is on sale right now. Please contact us.');
+    const pending = await this.model.findOne({ email: who.email, status: 'pending', planId: plan._id }).sort({ createdAt: -1 }).exec();
+    if (pending) return this.membershipView(pending);
+    return this.createPurchase(plan, { googleSub: who.googleSub, email: who.email, name: who.name }, who.phone, null);
   }
 
   // ── Payment ────────────────────────────────────────────────────────────

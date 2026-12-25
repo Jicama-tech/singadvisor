@@ -8,6 +8,9 @@ import { PhoneField } from "@/components/ui/PhoneField";
 import { GoogleGIcon, GoogleSignInButton, googleSignInConfigured } from "@/components/ui/GoogleSignIn";
 import { readGoogleProfile } from "@/lib/googleProfile";
 import { apiJson } from "@/lib/adminFetch";
+import { MembershipPaymentStep } from "@/components/forms/MembershipPaymentStep";
+import type { MembershipPaymentHandle } from "@/actions";
+import { formatPrice } from "@/lib/utils";
 
 type Track = { id: string; name: string };
 type Status = {
@@ -64,6 +67,51 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
 
 function post<T>(path: string, body: unknown) {
   return apiJson<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+type Plan = { _id: string; name: string; description: string; priceCents: number; currency: string; durationDays: number; perks: string[] };
+
+/** An accepted applicant sees the membership and pays for it right here, on the Apply page. */
+function PayForMembership({ who }: { who: object }) {
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [planId, setPlanId] = useState("");
+  const [handle, setHandle] = useState<MembershipPaymentHandle | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void apiJson<Plan[]>("/memberships/plans").then((p) => { setPlans(p); if (p.length === 1) setPlanId(p[0]._id); }).catch(() => setPlans([]));
+  }, []);
+
+  async function start() {
+    setBusy(true); setError(null);
+    try {
+      const r = await post<{ membershipId: string; amountCents: number; currency: string; paymentStatus: string; status: string }>("/memberships/apply-start", { ...who, planId });
+      if (r.paymentStatus === "unpaid" || r.paymentStatus === "claimed" || r.paymentStatus === "paid") setHandle({ membershipId: r.membershipId, amountCents: r.amountCents, currency: r.currency });
+      else setError("Your membership is already active. Check your email for the details.");
+    } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+  }
+
+  if (handle) return <MembershipPaymentStep payment={handle} />;
+  if (plans === null) return <p className="text-sm text-[var(--text-secondary)]">Loading your membership…</p>;
+  if (!plans.length) return <p className="text-sm text-[var(--text-secondary)]">You are in. We will email you how to pay for your membership shortly.</p>;
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      <p className="text-[var(--text-secondary)]">You are in. Pay for your membership below to open your courses.</p>
+      {plans.map((p) => (
+        <label key={p._id} className={`flex cursor-pointer gap-3 rounded-[var(--radius-card)] border p-4 ${planId === p._id ? "border-[var(--accent)]" : "border-[var(--border-subtle)]"}`}>
+          {plans.length > 1 && <input type="radio" name="plan" className="mt-1" checked={planId === p._id} onChange={() => setPlanId(p._id)} />}
+          <span className="flex-1">
+            <span className="flex flex-wrap items-baseline justify-between gap-2"><b className="text-base">{p.name}</b><span className="text-lg font-semibold">{p.priceCents > 0 ? formatPrice(p.priceCents, p.currency) : "Free"}</span></span>
+            {p.description && <span className="mt-1 block text-[var(--text-secondary)]">{p.description}</span>}
+            {p.durationDays > 0 && <span className="mt-1 block text-[var(--text-secondary)]">{p.durationDays >= 365 && p.durationDays % 365 === 0 ? `${p.durationDays / 365} year${p.durationDays === 365 ? "" : "s"}` : `${p.durationDays} days`} of membership</span>}
+          </span>
+        </label>
+      ))}
+      {error && <p role="alert" className="text-[var(--danger,#dc2626)]">{error}</p>}
+      <div><Button onClick={start} disabled={busy || !planId}>{busy ? "Please wait…" : "Pay now"}</Button></div>
+    </div>
+  );
 }
 
 /** Apply to the programme: the form, the interview and the payment all happen on this site. */
@@ -158,7 +206,7 @@ export default function ApplyPage() {
           <p className="text-sm font-medium uppercase tracking-wide text-[var(--accent)]">Programme application</p>
           <h1 className="mt-3 text-3xl md:text-4xl">Apply to join</h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
-            Fill in one form, meet us for a short interview, then choose your membership. Your training courses open as soon as you are in.
+            Fill in one form, meet us for a short interview, then pay for your membership. Your training courses open as soon as you are in.
           </p>
 
           {who && status !== undefined && <Stepper at={stepAt} finished={status?.stage === "enrolled"} />}
@@ -200,9 +248,7 @@ export default function ApplyPage() {
                   </div>
                 ) : <p className="text-sm text-[var(--text-secondary)]">Your application was accepted. We will email you a time for a short interview.</p>
               )}
-              {status.stage === "ready" && (
-                <div className="text-sm"><p className="text-[var(--text-secondary)]">You are in. Choose your membership and pay to open your courses.</p><div className="mt-3"><ButtonLink to="/membership">Choose your membership</ButtonLink></div></div>
-              )}
+              {status.stage === "ready" && who && <PayForMembership who={who} />}
               {status.stage === "enrolled" && (
                 <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Welcome! Your courses are open.</p><div className="mt-3"><ButtonLink to="/trainings">Go to your courses</ButtonLink></div></div>
               )}

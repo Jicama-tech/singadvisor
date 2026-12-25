@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -12,7 +12,7 @@ import { Admission, AdmissionDocument, AdmissionStage } from './entities/admissi
 import { ApplyDto, DeclineDto, MineDto, ScheduleInterviewDto } from './dto/admissions.dto';
 
 const STAGE_LABEL: Record<AdmissionStage, string> = {
-  review: 'Waiting for review', interview: 'Interview', ready: 'Approved: choose your membership', enrolled: 'Enrolled', declined: 'Not accepted',
+  review: 'Waiting for review', interview: 'Interview', ready: 'Approved: pay for your membership', enrolled: 'Enrolled', declined: 'Not accepted',
 };
 const DETAIL_KEYS = ['dob', 'grade', 'school', 'city', 'parentName', 'parentEmail', 'parentPhone', 'parentRelation'];
 
@@ -94,6 +94,14 @@ export class AdmissionsService {
       [p(`Hi ${esc(doc.name)},`), p(`Thank you for applying. Our team will review your application and write to you about the next step, which is a short interview.`),
        detail('Track:', esc(doc.trackNames.join(', ')))]);
     return this.view(doc);
+  }
+
+  /** An applicant whose application is ready for payment: who they are and what they gave us. Anyone else is refused. */
+  async readyApplicant(dto: { credential?: string; handoff?: string; email?: string }) {
+    const who = await this.identify(dto);
+    const doc = await this.model.findOne({ email: who.email }).exec();
+    if (!doc || doc.stage !== 'ready') throw new ForbiddenException('Your application is not ready for payment yet.');
+    return { email: who.email, googleSub: who.googleSub, name: doc.name || who.name, phone: doc.phone };
   }
 
   async mine(dto: MineDto) {
@@ -181,9 +189,9 @@ export class AdmissionsService {
         [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. Your membership is already paid, so your training courses are open now.`), emailButton('Start learning', `${siteUrl()}/trainings`)]);
       return a;
     }
-    void this.send(a, 'You are ready to enrol', 'You are in: choose your membership',
-      [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. The last step is to choose your membership and pay. Your courses open as soon as the payment is confirmed.`),
-       emailButton('Choose your membership', `${siteUrl()}/membership`)]);
+    void this.send(a, 'You are ready to enrol', 'You are in: pay for your membership',
+      [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. The last step is to pay for your membership, which you can do on the same page you applied on. Your courses open as soon as the payment is confirmed.`),
+       emailButton('Pay for your membership', `${siteUrl()}/apply`)]);
     return a;
   }
 

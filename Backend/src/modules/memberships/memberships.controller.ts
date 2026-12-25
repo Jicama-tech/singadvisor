@@ -15,6 +15,7 @@ import { MembershipsService } from './memberships.service';
 import { MEMBERSHIP_PERKS } from './membership-perks';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
+import { StartApplicantMembershipDto } from './dto/start-applicant-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
 import { UpdateMembershipStatusDto } from './dto/update-membership-status.dto';
 import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
@@ -52,6 +53,12 @@ export class MembershipsController {
   @Post('plans/:planId/purchase')
   purchase(@Param('planId') planId: string, @Body() dto: PurchaseMembershipDto) {
     return this.service.purchase(planId, dto);
+  }
+
+  /** Public — an accepted applicant starts paying from the Apply page (the plan is picked for them when there is only one). */
+  @Post('apply-start')
+  startForApplicant(@Body() dto: StartApplicantMembershipDto) {
+    return this.service.startForApplicant(dto);
   }
 
   /**
