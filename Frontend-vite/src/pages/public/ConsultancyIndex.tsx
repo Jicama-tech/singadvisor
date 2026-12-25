@@ -82,6 +82,7 @@ export default function ConsultancyIndex() {
       </Helmet>
 
       <PageHero
+        art="consultancy"
         eyebrow="Consultancy"
         title="When training alone won't fix it"
         description="Sometimes the gap is not skills — it is structure, incentives or trust. We diagnose what is actually happening, build the fix with your team, and hand it over so it does not depend on us."

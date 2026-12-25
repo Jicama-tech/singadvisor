@@ -105,6 +105,7 @@ export default function CareersIndex() {
       </Helmet>
 
       <PageHero
+        art="careers"
         eyebrow="Careers"
         title="Help us make learning that actually lands"
         description="We're a small team in Singapore with more demand than capacity. If you care about whether the training worked — not just whether it was well received — we should talk."

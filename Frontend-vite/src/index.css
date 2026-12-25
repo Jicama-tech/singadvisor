@@ -124,6 +124,10 @@
 .ha-flap { transform-origin: top center; animation: ha-flap 5s ease-in-out infinite; }
 .ha-fly { animation: ha-fly 7s ease-in-out infinite; }
 .ha-write { animation: ha-write 4.5s ease-in-out infinite; }
+.ha-grow { transform-box: fill-box; transform-origin: bottom; animation: ha-grow 4.5s ease-in-out infinite; }
+.ha-gear { transform-box: fill-box; transform-origin: center; animation: ha-spin 14s linear infinite; }
+.ha-gear-rev { transform-box: fill-box; transform-origin: center; animation: ha-spin 9s linear reverse infinite; }
+.ha-scan { transform-box: fill-box; transform-origin: center; animation: ha-scan 5s ease-in-out infinite; }
 @keyframes ha-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 @keyframes ha-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes ha-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.7; } 50% { transform: scaleX(0.6); opacity: 0.3; } }
@@ -136,6 +140,8 @@
 @keyframes ha-rise { 0%, 20% { transform: translateY(18px); } 50%, 75% { transform: translateY(-14px); } 100% { transform: translateY(18px); } }
 @keyframes ha-flap { 0%, 20% { transform: scaleY(1); } 45%, 75% { transform: scaleY(-0.55); } 100% { transform: scaleY(1); } }
 @keyframes ha-fly { 0% { transform: translate(-30px, 20px) rotate(-8deg); } 50% { transform: translate(20px, -10px) rotate(6deg); } 100% { transform: translate(-30px, 20px) rotate(-8deg); } }
+@keyframes ha-grow { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
+@keyframes ha-scan { 0%, 100% { transform: translate(-26px, -26px); } 50% { transform: translate(6px, 12px); } }
 @keyframes ha-write { 0%, 100% { transform: translate(-60px, 0); } 50% { transform: translate(40px, -2px); } }
 
 @media (prefers-reduced-motion: reduce) {

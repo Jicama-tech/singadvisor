@@ -1,5 +1,5 @@
 /**
- * Animated vector art for the page headers (Events, Blog, Newsletter).
+ * Animated vector art for the page headers (Events, Blog, Newsletter, Consultancy, Careers).
  *
  * Inline SVG rather than a GIF: it stays sharp at any size, weighs a few KB,
  * takes the site's colours (so it follows light/dark), and stops moving for
@@ -8,7 +8,7 @@
  * beside the text on wide screens and BELOW the text on smaller ones, so it can
  * never sit on top of the words.
  */
-export type HeroArtName = "events" | "blog" | "newsletter";
+export type HeroArtName = "events" | "blog" | "newsletter" | "consultancy" | "careers";
 
 const card = "fill-[var(--surface-raised)] stroke-[var(--border-strong)]";
 const soft = "fill-[var(--accent-soft)]";
@@ -171,7 +171,115 @@ function Newsletter() {
   );
 }
 
-const ART = { events: Events, blog: Blog, newsletter: Newsletter } as const;
+function Consultancy() {
+  const bars = [
+    { x: 138, h: 46, d: "0s" },
+    { x: 176, h: 70, d: "0.25s" },
+    { x: 214, h: 96, d: "0.5s" },
+    { x: 252, h: 128, d: "0.75s" },
+  ];
+  return (
+    <>
+      <Backdrop />
+      {/* dashboard card with bars that keep growing */}
+      <g className="ha-float">
+        <rect x="112" y="70" width="196" height="182" rx="16" className={card} strokeWidth="1.5" />
+        <rect x="132" y="88" width="64" height="8" rx="4" className={accent} />
+        <rect x="204" y="88" width="40" height="8" rx="4" className={line} opacity="0.7" />
+        <path d="M132 232h156" className="stroke-[var(--border-strong)]" strokeWidth="1.5" />
+        {bars.map((b) => (
+          <rect key={b.x} x={b.x} y={232 - b.h} width="26" height={b.h} rx="6" className={`${accent} ha-grow`} opacity={b.x === 252 ? 1 : 0.4 + (b.x - 138) / 300} style={{ animationDelay: b.d }} />
+        ))}
+        <path d="M140 196 L190 168 L226 150 L270 112" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="ha-draw stroke-[var(--accent)]" />
+      </g>
+      {/* idea */}
+      <g className="ha-bob">
+        <circle cx="344" cy="86" r="26" className={accent} />
+        <path d="M344 70a12 12 0 0 0-6 22v6h12v-6a12 12 0 0 0-6-22Z" className="fill-[var(--surface-raised)]" />
+        <rect x="338" y="100" width="12" height="4" rx="2" className="fill-[var(--accent-foreground)]" opacity="0.8" />
+      </g>
+      {/* gears */}
+      <g transform="translate(78 218)">
+        <g className="ha-gear">
+          <circle r="22" fill="none" strokeWidth="9" strokeDasharray="7 7.2" className="stroke-[var(--accent)]" />
+          <circle r="16" className={card} strokeWidth="1.5" />
+          <circle r="6" className={accent} />
+        </g>
+      </g>
+      <g transform="translate(112 262)">
+        <g className="ha-gear-rev">
+          <circle r="14" fill="none" strokeWidth="7" strokeDasharray="5 5.6" className="stroke-[var(--border-strong)]" />
+          <circle r="9" className={card} strokeWidth="1.5" />
+          <circle r="3.5" className={line} />
+        </g>
+      </g>
+      {/* target */}
+      <g className="ha-swing">
+        <circle cx="352" cy="214" r="30" className={card} strokeWidth="1.5" />
+        <circle cx="352" cy="214" r="19" className={soft} />
+        <circle cx="352" cy="214" r="8" className={accent} />
+      </g>
+      <Sparkle x={66} y={120} s={0.9} />
+      <Sparkle x={398} y={150} s={0.7} d="0.9s" />
+      <Sparkle x={196} y={40} s={0.6} d="1.5s" />
+    </>
+  );
+}
+
+function Careers() {
+  return (
+    <>
+      <Backdrop />
+      {/* briefcase */}
+      <g className="ha-float">
+        <path d="M184 112v-14a12 12 0 0 1 12-12h48a12 12 0 0 1 12 12v14" fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-[var(--border-strong)]" />
+        <rect x="124" y="112" width="192" height="130" rx="18" className={accent} />
+        <path d="M124 166h192" className="stroke-[var(--accent-foreground)]" strokeWidth="2" opacity="0.35" />
+        <rect x="200" y="154" width="40" height="26" rx="6" className="fill-[var(--surface-raised)]" />
+        <rect x="214" y="162" width="12" height="10" rx="3" className={accent} />
+      </g>
+      {/* id badge on a lanyard */}
+      <g className="ha-swing">
+        <path d="M82 40v36" strokeWidth="4" className="stroke-[var(--accent)]" />
+        <rect x="52" y="76" width="60" height="78" rx="9" className={card} strokeWidth="1.5" />
+        <rect x="74" y="82" width="16" height="5" rx="2.5" className={line} />
+        <circle cx="82" cy="108" r="12" className={soft} />
+        <circle cx="82" cy="105" r="5" className={accent} />
+        <path d="M71 120a11 11 0 0 1 22 0Z" className={accent} />
+        <rect x="62" y="132" width="40" height="5" rx="2.5" className={line} opacity="0.8" />
+        <rect x="68" y="142" width="28" height="4" rx="2" className={line} opacity="0.5" />
+      </g>
+      {/* CV with a magnifier sweeping over it */}
+      <g className="ha-float-2">
+        <rect x="318" y="176" width="78" height="96" rx="10" className={card} strokeWidth="1.5" />
+        <circle cx="340" cy="200" r="9" className={soft} />
+        <rect x="354" y="194" width="30" height="5" rx="2.5" className={accent} />
+        <rect x="354" y="204" width="22" height="4" rx="2" className={line} opacity="0.7" />
+        <rect x="330" y="222" width="56" height="4" rx="2" className={line} opacity="0.7" />
+        <rect x="330" y="234" width="48" height="4" rx="2" className={line} opacity="0.7" />
+        <rect x="330" y="246" width="52" height="4" rx="2" className={line} opacity="0.7" />
+      </g>
+      <g className="ha-scan">
+        <circle cx="352" cy="226" r="17" fill="none" strokeWidth="4" className="stroke-[var(--accent)]" />
+        <circle cx="352" cy="226" r="17" className={soft} opacity="0.35" />
+        <path d="M364 238l14 14" strokeWidth="5" strokeLinecap="round" className="stroke-[var(--accent)]" />
+      </g>
+      {/* stairs with a star */}
+      <g className="ha-float-2">
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x={36 + i * 24} y={262 - (30 + i * 20)} width="20" height={30 + i * 20} rx="4" className={i === 2 ? accent : soft} opacity={i === 2 ? 1 : 0.9} />
+        ))}
+      </g>
+      <g transform="translate(94 196)">
+        <path d="M0-10 3-3 10 0 3 3 0 10-3 3-10 0-3-3Z" className={`${accent} ha-twinkle`} />
+      </g>
+      <Sparkle x={380} y={110} s={0.8} d="0.5s" />
+      <Sparkle x={228} y={50} s={0.6} d="1.2s" />
+    </>
+  );
+}
+
+const ART = { events: Events, blog: Blog, newsletter: Newsletter, consultancy: Consultancy, careers: Careers } as const;
 
 export function HeroArt({ name, className = "" }: { name: HeroArtName; className?: string }) {
   const Art = ART[name];
