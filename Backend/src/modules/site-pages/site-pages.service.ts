@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { BUILTIN_PAGE_SLUGS, SitePage, SitePageDocument } from './entities/site-page.entity';
-import { sanitizeBlocks, sanitizeHeader } from './block-sanitizer';
+import { sanitizeBlocks, sanitizeHeader, sanitizePairs } from './block-sanitizer';
 
 /** Slugs a custom page cannot take: they would shadow a real route or a built-in page. */
 const RESERVED = new Set<string>([...BUILTIN_PAGE_SLUGS, 'admin', 'api', 'p', 'contact', 'membership', 'apply', 'trainings', 'uploads', 'learn']);
@@ -21,10 +21,10 @@ export class SitePagesService {
   async getPublic(slug: string) {
     const doc = await this.model.findOne({ slug }).lean().exec();
     if (!doc) {
-      if (this.isBuiltin(slug)) return { slug, title: LABELS[slug], custom: false, header: { eyebrow: '', title: '', description: '' }, blocks: [] };
+      if (this.isBuiltin(slug)) return { slug, title: LABELS[slug], custom: false, header: { eyebrow: '', title: '', description: '' }, blocks: [], texts: [], images: [] };
       throw new NotFoundException();
     }
-    return { slug: doc.slug, title: doc.title, custom: doc.custom, header: doc.header, blocks: (doc.blocks ?? []).filter((b) => b.visible !== false) };
+    return { slug: doc.slug, title: doc.title, custom: doc.custom, header: doc.header, blocks: (doc.blocks ?? []).filter((b) => b.visible !== false), texts: doc.texts ?? [], images: doc.images ?? [] };
   }
 
   /** Admin: every page, built-in ones first, with how many blocks each has. */
@@ -40,17 +40,19 @@ export class SitePagesService {
   async getAdmin(slug: string) {
     const doc = await this.model.findOne({ slug }).lean().exec();
     if (!doc) {
-      if (this.isBuiltin(slug)) return { slug, title: LABELS[slug], custom: false, header: { eyebrow: '', title: '', description: '' }, blocks: [] };
+      if (this.isBuiltin(slug)) return { slug, title: LABELS[slug], custom: false, header: { eyebrow: '', title: '', description: '' }, blocks: [], texts: [], images: [] };
       throw new NotFoundException();
     }
-    return { slug: doc.slug, title: doc.title, custom: doc.custom, header: doc.header, blocks: doc.blocks ?? [] };
+    return { slug: doc.slug, title: doc.title, custom: doc.custom, header: doc.header, blocks: doc.blocks ?? [], texts: doc.texts ?? [], images: doc.images ?? [] };
   }
 
-  async save(slug: string, body: { title?: string; header?: unknown; blocks?: unknown }) {
+  async save(slug: string, body: { title?: string; header?: unknown; blocks?: unknown; texts?: unknown; images?: unknown }) {
     const existing = await this.model.findOne({ slug }).exec();
     if (!existing && !this.isBuiltin(slug)) throw new NotFoundException();
     const set: Record<string, unknown> = {};
     if (body.blocks !== undefined) set.blocks = sanitizeBlocks(body.blocks);
+    if (body.texts !== undefined) set.texts = sanitizePairs(body.texts, 'text');
+    if (body.images !== undefined) set.images = sanitizePairs(body.images, 'image');
     if (body.header !== undefined) set.header = sanitizeHeader(body.header);
     if (body.title !== undefined && (existing?.custom ?? false)) set.title = String(body.title).trim().slice(0, 120);
     // Fields written above must not also be in $setOnInsert (Mongo rejects the same path in both).

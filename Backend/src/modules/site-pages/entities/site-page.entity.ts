@@ -35,6 +35,14 @@ export class SitePage {
 
   @Prop({ type: MongooseSchema.Types.Mixed, default: [] })
   blocks!: PageBlock[];
+
+  /** Click-to-edit changes to the words already on a page: each `from` (the wording as shipped) shows as its `to`. */
+  @Prop({ type: MongooseSchema.Types.Mixed, default: [] })
+  texts!: { from: string; to: string }[];
+
+  /** Same for pictures: the picture as shipped (its address) is shown as another one. */
+  @Prop({ type: MongooseSchema.Types.Mixed, default: [] })
+  images!: { from: string; to: string }[];
 }
 
 export const SitePageSchema = SchemaFactory.createForClass(SitePage);

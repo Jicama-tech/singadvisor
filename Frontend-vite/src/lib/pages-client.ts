@@ -2,7 +2,8 @@ import type { Block } from "@/lib/blocks";
 import { adminFetch, apiJson } from "@/lib/adminFetch";
 
 export type PageHeader = { eyebrow: string; title: string; description: string };
-export type SitePageData = { slug: string; title: string; custom: boolean; header: PageHeader; blocks: Block[] };
+export type Pair = { from: string; to: string };
+export type SitePageData = { slug: string; title: string; custom: boolean; header: PageHeader; blocks: Block[]; texts?: Pair[]; images?: Pair[] };
 export type PageSummary = { slug: string; title: string; custom: boolean; blocks: number };
 
 const cache = new Map<string, SitePageData | null>();
@@ -25,7 +26,7 @@ export const forgetSitePage = (slug: string) => cache.delete(slug);
 
 export const listSitePages = () => apiJson<PageSummary[]>("/site-pages/admin/list", { admin: true });
 export const getSitePageAdmin = (slug: string) => apiJson<SitePageData>(`/site-pages/admin/${encodeURIComponent(slug)}`, { admin: true });
-export const saveSitePage = (slug: string, body: { title?: string; header?: PageHeader; blocks: Block[] }) => {
+export const saveSitePage = (slug: string, body: { title?: string; header?: PageHeader; blocks?: Block[]; texts?: Pair[]; images?: Pair[] }) => {
   forgetSitePage(slug);
   return apiJson<SitePageData>(`/site-pages/admin/${encodeURIComponent(slug)}`, { admin: true, method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 };

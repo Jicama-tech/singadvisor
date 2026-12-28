@@ -89,6 +89,16 @@ export default function PageEditor() {
       />
       {msg && <p role="status" className={`mb-4 rounded-xl px-4 py-2.5 text-sm ${msg.ok ? "bg-emerald-500/10 text-emerald-700" : "bg-red-500/10 text-red-700"}`}>{msg.text}</p>}
 
+      {!custom && (
+        <Panel className="mb-5 flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h2 className="text-base font-semibold">Change the words and pictures already on this page</h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">Open the page itself, then click any line to retype it, or any picture to replace it. Nothing is changed until you press Save there.</p>
+          </div>
+          <a href={`${publicPath(slug, custom)}?edit=1`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-foreground)]">Edit on the page <Icon name="external" size={14} /></a>
+        </Panel>
+      )}
+
       {custom && (
         <Panel className="mb-5 p-5">
           <label className="block"><span className="mb-1 block text-sm font-medium">Page name</span>

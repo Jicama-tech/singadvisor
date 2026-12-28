@@ -24,7 +24,7 @@ export class SitePagesController {
 
   @Put('admin/:slug')
   @UseGuards(JwtAuthGuard)
-  save(@Param('slug') slug: string, @Body() body: { title?: string; header?: unknown; blocks?: unknown }) {
+  save(@Param('slug') slug: string, @Body() body: { title?: string; header?: unknown; blocks?: unknown; texts?: unknown; images?: unknown }) {
     return this.service.save(slug, body ?? {});
   }
 

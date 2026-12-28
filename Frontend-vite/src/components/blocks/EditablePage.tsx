@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { PageSurface } from "@/components/blocks/PageSurface";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { fetchSitePage, type PageHeader, type SitePageData } from "@/lib/pages-client";
 
@@ -22,12 +23,15 @@ export function EditablePage({ slug, children }: { slug: string; children: React
   }, [slug]);
 
   if (page === undefined) return <div className="min-h-[60vh]" aria-busy="true" />;
+  const surface = (inner: ReactNode) => (
+    <PageSurface slug={slug} texts={page?.texts ?? []} images={page?.images ?? []}>{inner}</PageSurface>
+  );
   if (!page || page.blocks.length === 0) {
-    return <HeaderContext.Provider value={page?.header ?? null}>{children}</HeaderContext.Provider>;
+    return <HeaderContext.Provider value={page?.header ?? null}>{surface(children)}</HeaderContext.Provider>;
   }
   return (
     <HeaderContext.Provider value={page.header}>
-      <BlockRenderer blocks={page.blocks} builtin={children} />
+      {surface(<BlockRenderer blocks={page.blocks} builtin={children} />)}
     </HeaderContext.Provider>
   );
 }

@@ -62,6 +62,27 @@ export function sanitizeBlocks(input: unknown): PageBlock[] {
   });
 }
 
+/** The "wording as shipped -> new wording" pairs (and the same for pictures) made by editing on the page itself. */
+export function sanitizePairs(input: unknown, kind: 'text' | 'image') {
+  if (!Array.isArray(input)) throw new BadRequestException('Changes must be a list.');
+  if (input.length > 600) throw new BadRequestException('Too many changes on one page.');
+  const seen = new Set<string>();
+  const out: { from: string; to: string }[] = [];
+  for (const raw of input) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    if (typeof r.from !== 'string' || typeof r.to !== 'string') continue;
+    const from = r.from.trim().slice(0, 1500);
+    const to = r.to.trim();
+    if (!from || seen.has(from)) continue;
+    if (to.length > MAX_TEXT) throw new BadRequestException('A line is too long.');
+    if (kind === 'image' && !okMedia(to)) throw new BadRequestException('A picture must be an upload or an https:// address.');
+    if (kind === 'text' && to === from) continue;
+    seen.add(from);
+    out.push({ from, to });
+  }
+  return out;
+}
+
 export function sanitizeHeader(input: unknown) {
   const h = (input ?? {}) as Record<string, unknown>;
   const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
