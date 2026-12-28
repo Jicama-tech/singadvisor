@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
+import { AppImage as Image } from "@/components/ui/AppImage";
 import { Icon } from "@/components/ui/Icon";
 import { PageHero, Section, SectionHeader } from "@/components/ui/Section";
 
@@ -30,6 +31,22 @@ const Btn = ({ href, secondary, children }: { href: string; secondary?: boolean;
   >
     {children}
   </a>
+);
+
+const IMG = "/Images/life";
+/** A picture with rounded corners that fills its width and keeps one shape whatever the source size. */
+const Photo = ({ name, alt, className = "" }: { name: string; alt: string; className?: string }) => (
+  <Image src={`${IMG}/${name}.jpg`} alt={alt} className={`w-full rounded-[var(--radius-card)] object-cover ${className}`} />
+);
+/** A card with a picture across its top. */
+const PhotoItem = ({ name, alt, t, b }: { name: string; alt: string; t: string; b: string }) => (
+  <div className="flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-raised shadow-[var(--shadow-soft)]">
+    <Image src={`${IMG}/${name}.jpg`} alt={alt} className="aspect-[4/3] w-full object-cover" />
+    <div className="p-5">
+      <h4 className="font-semibold">{t}</h4>
+      <P className="mt-1">{b}</P>
+    </div>
+  </div>
 );
 
 const Box = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
@@ -125,6 +142,7 @@ export default function LifePage() {
       {/* ---------------- 1 PROTECTION ---------------- */}
       <Section id="protection" className="scroll-mt-28">
         <SectionHeader eyebrow="Part 1" title="Life protection" description="Understanding the need, and your plan options." />
+        <Photo name="consultation" alt="An adviser going through a life protection plan with a couple at a table" className="mt-8 aspect-[16/7]" />
 
         <div className="mt-10 space-y-12">
           <div className="space-y-4">
@@ -143,10 +161,10 @@ export default function LifePage() {
           <div className="space-y-4">
             <H3>What life cover protects</H3>
             <Grid cols={4}>
-              <Item t="Death" b="Lump sum to your family if you die while covered." />
-              <Item t="Total and Permanent Disability" b="Lump sum if you can never work again." />
-              <Item t="Critical Illness" b="Pays on cancer, heart attack, stroke and more." />
-              <Item t="Terminal Illness" b="Advance payout with 12 months or less to live." />
+              <PhotoItem name="couple-park" alt="A couple sitting together in a park" t="Death" b="Lump sum to your family if you die while covered." />
+              <PhotoItem name="recovery" alt="A man walking between parallel bars during physiotherapy" t="Total and Permanent Disability" b="Lump sum if you can never work again." />
+              <PhotoItem name="doctor" alt="A doctor showing a scan to a patient" t="Critical Illness" b="Pays on cancer, heart attack, stroke and more." />
+              <PhotoItem name="health-papers" alt="A stethoscope resting on medical papers" t="Terminal Illness" b="Advance payout with 12 months or less to live." />
             </Grid>
           </div>
 
@@ -203,11 +221,13 @@ export default function LifePage() {
         <SectionHeader eyebrow="Part 2" title="What other clients are adopting" description="Three representative profiles and the structures they chose. These are illustrative profiles, not real clients." />
         <div className="mt-10 grid gap-5 lg:grid-cols-3">
           {[
-            { t: "Case 1: Young family", who: ["Couple aged 32 and 30, with a first child", "Outstanding HDB loan: S$450,000", "Combined income: S$9,000 a month"], did: ["Whole life base S$150,000 with a 5× multiplier to age 75", "Early and intermediate CI rider", "Term top-up of S$300,000 to age 65"], stats: [["S$1.05m", "total death cover"], ["S$750k", "CI cover while the child is dependent"]] },
-            { t: "Case 2: Sole breadwinner", who: ["Self-employed renovation contractor, age 45", "Sole breadwinner; two children in secondary school", "Income: S$7,000 a month, which stops if he cannot work"], did: ["Term life S$800,000 to age 65, with CI rider S$400,000", "Whole life base S$50,000 with 5× multiplier and early CI rider for lifelong cover"], note: "High, affordable cover while the children depend on him, plus a whole life core that continues after age 65.", stats: [["S$1.05m", "death cover"], ["S$650k", "CI cover"]] },
-            { t: "Case 3: Retirement and legacy", who: ["Professional, age 55, condo fully paid", "Wants lifelong cover and a legacy for her grandchildren"], did: ["Whole life S$300k, 3× multiplier", "CI rider and premium waiver", "10-year limited pay, lifelong cover", "Named for her grandchildren"], stats: [["S$900,000", "cover to age 85, including retirement years"]] },
+            { img: "young-family", alt: "A couple holding their baby at home", t: "Case 1: Young family", who: ["Couple aged 32 and 30, with a first child", "Outstanding HDB loan: S$450,000", "Combined income: S$9,000 a month"], did: ["Whole life base S$150,000 with a 5× multiplier to age 75", "Early and intermediate CI rider", "Term top-up of S$300,000 to age 65"], stats: [["S$1.05m", "total death cover"], ["S$750k", "CI cover while the child is dependent"]] },
+            { img: "breadwinner", alt: "A contractor in a hard hat reading building plans", t: "Case 2: Sole breadwinner", who: ["Self-employed renovation contractor, age 45", "Sole breadwinner; two children in secondary school", "Income: S$7,000 a month, which stops if he cannot work"], did: ["Term life S$800,000 to age 65, with CI rider S$400,000", "Whole life base S$50,000 with 5× multiplier and early CI rider for lifelong cover"], note: "High, affordable cover while the children depend on him, plus a whole life core that continues after age 65.", stats: [["S$1.05m", "death cover"], ["S$650k", "CI cover"]] },
+            { img: "grandmother", alt: "A grandmother walking in a park with two grandchildren", t: "Case 3: Retirement and legacy", who: ["Professional, age 55, condo fully paid", "Wants lifelong cover and a legacy for her grandchildren"], did: ["Whole life S$300k, 3× multiplier", "CI rider and premium waiver", "10-year limited pay, lifelong cover", "Named for her grandchildren"], stats: [["S$900,000", "cover to age 85, including retirement years"]] },
           ].map((c) => (
-            <Box key={c.t} className="flex flex-col gap-4">
+            <Box key={c.t} className="flex flex-col !p-0 overflow-hidden">
+              <Image src={`${IMG}/${c.img}.jpg`} alt={c.alt} className="aspect-[3/2] w-full object-cover" />
+              <div className="flex flex-1 flex-col gap-4 p-5">
               <H3>{c.t}</H3>
               <div><span className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">The profile</span>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">{c.who.map((x) => <li key={x}>{x}</li>)}</ul></div>
@@ -217,11 +237,13 @@ export default function LifePage() {
               <div className="mt-auto flex flex-wrap gap-6 border-t border-[var(--border-subtle)] pt-4">
                 {c.stats.map(([n, l]) => <div key={n}><div className="text-2xl font-bold text-[var(--accent)]">{n}</div><P>{l}</P></div>)}
               </div>
+              </div>
             </Box>
           ))}
         </div>
 
         <div className="mt-12 space-y-4">
+          <Photo name="family-adviser" alt="A family reviewing their plan with an adviser" className="aspect-[7/3]" />
           <H3>What our clients have in common</H3>
           <Grid cols={4}>
             <Item t="1. Whole life core" b="Lifelong cover that never expires." />
@@ -292,6 +314,7 @@ export default function LifePage() {
       {/* ---------------- 4 SERVICES: WILL ---------------- */}
       <Section id="will" tone="sunken" className="scroll-mt-28">
         <SectionHeader eyebrow="Part 4: Our services" title="Wills" description="Wills, LPA, AMD, CPF, nominations, retirement and general insurance." />
+        <Photo name="will-planning" alt="A couple at home going through their will and papers together" className="mt-8 aspect-[21/9]" />
         <div className="mt-10 space-y-12">
           <div className="space-y-4">
             <H3>Why a will matters</H3>
@@ -412,6 +435,7 @@ export default function LifePage() {
       {/* ---------------- CPF & RETIREMENT ---------------- */}
       <Section id="cpf" tone="sunken" className="scroll-mt-28">
         <SectionHeader eyebrow="Part 4: Our services" title="CPF, nominations and retirement" description="What happens to your CPF and insurance money, and how to plan the years after work." />
+        <Photo name="planning-desk" alt="A desk with a planning notebook, calculator and folders" className="mt-8 aspect-[4/1]" />
         <div className="mt-10 space-y-12">
           <div className="space-y-4">
             <H3>CPF nomination: don't leave it to chance</H3>
@@ -518,6 +542,7 @@ export default function LifePage() {
           <div className="space-y-4">
             <H3>Plans every couple should have through life</H3>
             <P>Five layers of retirement readiness, built in this order.</P>
+            <Photo name="family-walk" alt="A father and mother walking their young son through a green neighbourhood" className="aspect-[7/3]" />
             <Grid>
               <Item t="1. CPF LIFE" b="Lifetime income; a couple at FRS gets S$3,560 a month from 65." />
               <Item t="2. Retirement income" b="Annuity, savings or retirement ILP to top up income as prices rise." />
@@ -592,6 +617,7 @@ export default function LifePage() {
                 <P className="mt-2"><strong>Certifications:</strong> BS 6165:2019 · EN 1568-3:2008 (Annex H) · Toxin-free (REACH) · PFOA/PFOS-free · Tested by Florida State Fire College, US.</P>
               </Box>
               <Box className="justify-center text-center">
+                <Image src={`${IMG}/extinguisher.jpg`} alt="Fire Terminator 600 ml red fire extinguisher can" className="mx-auto mb-4 aspect-[4/5] w-full max-w-[14rem] rounded-xl object-cover" />
                 <div className="text-4xl font-bold text-[var(--accent)]">S$30</div>
                 <P className="mt-1">each, available from us</P>
                 <P className="mt-3">Features and certifications as stated on the product label (Fire Terminator FT JN1010).</P>
@@ -623,6 +649,7 @@ export default function LifePage() {
             </Box>
           </div>
           <Box className="h-fit space-y-4">
+            <Image src={`${IMG}/handshake.jpg`} alt="An adviser shaking hands with a couple at the start of a review" className="aspect-[16/9] w-full rounded-xl object-cover" />
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Talk to us</span>
             <div>
               <div className="text-2xl font-semibold">Venkat Kumar</div>
