@@ -6,6 +6,7 @@ import { ConsultancySection } from "@/components/landing/ConsultancySection";
 import { CtaSection } from "@/components/landing/CtaSection";
 import { EventsSection } from "@/components/landing/EventsSection";
 import { HeroSection } from "@/components/landing/HeroSection";
+import { OfferingsSection } from "@/components/landing/OfferingsSection";
 import { PillarsSection } from "@/components/landing/PillarsSection";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { TrainingsSection } from "@/components/landing/TrainingsSection";
@@ -200,6 +201,7 @@ export default function HomePage() {
       {order.map((key) => (
         <Fragment key={key}>
           {sectionNodes[key]}
+          {key === (order.includes("pillars") ? "pillars" : "hero") && <OfferingsSection />}
         </Fragment>
       ))}
     </MarketingShell>
