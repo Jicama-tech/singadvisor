@@ -1,3 +1,4 @@
+import { usePageHeaderOverride } from "@/components/blocks/EditablePage";
 import type { ReactNode } from "react";
 import { HeroArt, type HeroArtName } from "@/components/ui/HeroArt";
 import { cn } from "@/lib/utils";
@@ -78,6 +79,10 @@ export function PageHero({
   /** Animated vector picture for the header (see HeroArt). Beside the text on wide screens, below it on smaller ones. */
   art?: HeroArtName;
 }) {
+  const o = usePageHeaderOverride();
+  eyebrow = o?.eyebrow || eyebrow;
+  title = o?.title || title;
+  description = o?.description || description;
   return (
     // `[&+section]:pt-10` trims the following section's top padding: a hero's
     // bottom padding plus a section's default top padding stacks into an

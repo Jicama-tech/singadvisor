@@ -19,6 +19,7 @@ export type AdminCounts = {
 
 const CONTENT_NAV: { href: string; label: string; icon: IconName; tab: string }[] = [
   { href: "/admin/landing", label: "Landing page", icon: "layout", tab: "landing" },
+  { href: "/admin/pages", label: "Pages", icon: "pencil", tab: "landing" },
   { href: "/admin/events", label: "Events", icon: "calendar", tab: "events" },
   { href: "/admin/consultancy", label: "Consultancy", icon: "compass", tab: "consultancy" },
   { href: "/admin/careers", label: "Careers", icon: "briefcase", tab: "careers" },

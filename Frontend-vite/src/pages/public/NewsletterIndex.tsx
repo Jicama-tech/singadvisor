@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
@@ -44,6 +45,7 @@ export default function NewsletterIndex() {
 
   return (
     <MarketingShell>
+      <EditablePage slug="newsletter">
       <Helmet>
         <title>Newsletter — SingAdvisor</title>
         <meta
@@ -120,6 +122,7 @@ export default function NewsletterIndex() {
           </div>
         )}
       </div>
+      </EditablePage>
     </MarketingShell>
   );
 }

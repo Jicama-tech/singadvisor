@@ -1,0 +1,33 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { BlockRenderer } from "@/components/blocks/BlockRenderer";
+import { fetchSitePage, type PageHeader, type SitePageData } from "@/lib/pages-client";
+
+const HeaderContext = createContext<PageHeader | null>(null);
+
+/** The admin's words for a page's top banner (blank fields mean "keep the original wording"). Read by PageHero. */
+export const usePageHeaderOverride = () => useContext(HeaderContext);
+
+/**
+ * Wraps a public page so the admin can change it: the page's own content is the "builtin" block, and any others
+ * the admin has added come before, after or instead of it. A page nobody has edited renders exactly as it ships.
+ */
+export function EditablePage({ slug, children }: { slug: string; children: ReactNode }) {
+  const [page, setPage] = useState<SitePageData | null | undefined>(undefined);
+
+  useEffect(() => {
+    let off = false;
+    const timer = window.setTimeout(() => { if (!off) setPage((p) => (p === undefined ? null : p)); }, 3000);
+    void fetchSitePage(slug).then((p) => { if (!off) setPage(p); });
+    return () => { off = true; window.clearTimeout(timer); };
+  }, [slug]);
+
+  if (page === undefined) return <div className="min-h-[60vh]" aria-busy="true" />;
+  if (!page || page.blocks.length === 0) {
+    return <HeaderContext.Provider value={page?.header ?? null}>{children}</HeaderContext.Provider>;
+  }
+  return (
+    <HeaderContext.Provider value={page.header}>
+      <BlockRenderer blocks={page.blocks} builtin={children} />
+    </HeaderContext.Provider>
+  );
+}

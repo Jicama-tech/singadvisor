@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { LandingModule } from './modules/landing/landing.module';
+import { SitePagesModule } from './modules/site-pages/site-pages.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { EventsModule } from './modules/events/events.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
@@ -68,6 +69,7 @@ import { CourseContentModule } from './modules/course-content/course-content.mod
     AdminModule,
     AuthModule,
     LandingModule,
+    SitePagesModule,
     UploadsModule,
     EventsModule,
     TicketsModule,

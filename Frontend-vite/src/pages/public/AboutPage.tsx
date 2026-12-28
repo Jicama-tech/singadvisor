@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
 import { AppImage as Image } from "@/components/ui/AppImage";
@@ -95,6 +96,7 @@ export default function AboutPage() {
 
   return (
     <MarketingShell>
+      <EditablePage slug="about">
       <Helmet>
         <title>About — SingAdvisor</title>
         <meta
@@ -301,6 +303,7 @@ export default function AboutPage() {
           </div>
         </div>
       </Section>
+      </EditablePage>
     </MarketingShell>
   );
 }

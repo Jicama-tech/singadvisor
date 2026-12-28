@@ -49,6 +49,9 @@ const CrmNew = lazy(() => import("@/pages/admin/CrmNew"));
 const HomePage = lazy(() => import("@/pages/public/HomePage"));
 const AboutPage = lazy(() => import("@/pages/public/AboutPage"));
 const LifePage = lazy(() => import("@/pages/public/LifePage"));
+const CustomPage = lazy(() => import("@/pages/public/CustomPage"));
+const PagesAdmin = lazy(() => import("@/pages/admin/PagesAdmin"));
+const PageEditor = lazy(() => import("@/components/admin/pages/PageEditor"));
 const ContactPage = lazy(() => import("@/pages/public/ContactPage"));
 const EventsIndex = lazy(() => import("@/pages/public/EventsIndex"));
 const EventDetail = lazy(() => import("@/pages/public/EventDetail"));
@@ -84,6 +87,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/life" element={<LifePage />} />
+        <Route path="/p/:slug" element={<CustomPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/events" element={<EventsIndex />} />
         <Route path="/events/:slug" element={<EventDetail />} />
@@ -105,6 +109,8 @@ export default function App() {
             so the sidebar/header never remount between tabs. */}
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
+          <Route path="pages" element={<PagesAdmin />} />
+          <Route path="pages/:slug" element={<PageEditor />} />
           <Route path="landing" element={<LandingAdmin />} />
           <Route path="landing/:key" element={<LandingSectionEdit />} />
           <Route path="consultancy" element={<ConsultancyList />} />

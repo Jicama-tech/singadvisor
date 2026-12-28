@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
@@ -112,6 +113,7 @@ export default function BlogIndex() {
 
   return (
     <MarketingShell>
+      <EditablePage slug="blog">
       <Helmet>
         <title>Blog — SingAdvisor</title>
         <meta
@@ -208,6 +210,7 @@ export default function BlogIndex() {
           </>
         )}
       </div>
+      </EditablePage>
     </MarketingShell>
   );
 }

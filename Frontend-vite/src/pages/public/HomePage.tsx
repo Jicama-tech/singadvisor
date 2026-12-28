@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
 import { CareersSection, type JobListItem } from "@/components/landing/CareersSection";
@@ -192,6 +193,7 @@ export default function HomePage() {
 
   return (
     <MarketingShell>
+      <EditablePage slug="home">
       <Helmet>
         <title>SingAdvisor — Training, events, consultancy and careers</title>
         <meta
@@ -204,6 +206,7 @@ export default function HomePage() {
           {sectionNodes[key]}
         </Fragment>
       ))}
+      </EditablePage>
     </MarketingShell>
   );
 }

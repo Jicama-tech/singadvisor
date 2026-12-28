@@ -51,6 +51,7 @@ export function tabForPath(pathname: string): AccessTab | null {
   if (pathname === "/admin") return "overview";
   for (const [prefix, tab] of [
     ["/admin/landing", "landing"],
+    ["/admin/pages", "landing"],
     ["/admin/trainings", "trainings"],
     ["/admin/events", "events"],
     ["/admin/consultancy", "consultancy"],

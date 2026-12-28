@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
 import { AppImage as Image } from "@/components/ui/AppImage";
@@ -115,6 +116,7 @@ const Item = ({ t, b }: { t: string; b: string }) => (
 export default function LifePage() {
   return (
     <MarketingShell>
+      <EditablePage slug="life">
       <Helmet>
         <title>Life — SingAdvisor</title>
         <meta name="description" content="Life protection, wills, LPA, AMD, CPF, retirement and general insurance in Singapore: plain-English guides, claims data and what other clients choose." />
@@ -668,6 +670,7 @@ export default function LifePage() {
           General information, current to Dec 2026. Not a recommendation to buy any product. Product and platform details may change; confirm current terms before acting. Case studies are illustrative profiles, not real clients. Actual premiums and values depend on age, health, product and insurer.
         </p>
       </Section>
+      </EditablePage>
     </MarketingShell>
   );
 }
