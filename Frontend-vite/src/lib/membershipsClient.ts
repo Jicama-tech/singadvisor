@@ -49,6 +49,8 @@ export type MembershipDoc = {
   endDate: string | null;
   amountCents: number;
   currency: string;
+  couponCode?: string | null;
+  discountCents?: number;
   paymentStatus: MembershipPaymentStatus;
   paymentRef: string | null;
   payerReference: string | null;

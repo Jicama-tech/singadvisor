@@ -14,7 +14,7 @@ import { Tabs } from '../../common/decorators/tabs.decorator';
 import { MembershipsService } from './memberships.service';
 import { MEMBERSHIP_PERKS } from './membership-perks';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
-import { PurchaseMembershipDto } from './dto/purchase-membership.dto';
+import { PurchaseMembershipDto, CouponPreviewDto } from './dto/purchase-membership.dto';
 import { StartApplicantMembershipDto } from './dto/start-applicant-membership.dto';
 import { ClaimMembershipPaymentDto } from './dto/claim-membership-payment.dto';
 import { UpdateMembershipStatusDto } from './dto/update-membership-status.dto';
@@ -53,6 +53,12 @@ export class MembershipsController {
   @Post('plans/:planId/purchase')
   purchase(@Param('planId') planId: string, @Body() dto: PurchaseMembershipDto) {
     return this.service.purchase(planId, dto);
+  }
+
+  /** Public — what a plan costs with a coupon code, before the buyer commits. Never trusted at purchase: that asks OBIES again. */
+  @Post('plans/:planId/coupon')
+  couponPreview(@Param('planId') planId: string, @Body() dto: CouponPreviewDto) {
+    return this.service.previewCoupon(planId, dto.code);
   }
 
   /** Public — an accepted applicant starts paying from the Apply page (the plan is picked for them when there is only one). */

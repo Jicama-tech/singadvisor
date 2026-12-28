@@ -384,7 +384,8 @@ export async function purchaseMembership(
   if (!parsed.success)
     return { ok: false, errors: fieldErrors(parsed.error), values: collectValues(formData) };
 
-  const body = credential ? { ...parsed.data, credential } : parsed.data;
+  const couponCode = raw(formData, 'couponCode');
+  const body = { ...(credential ? { ...parsed.data, credential } : parsed.data), ...(couponCode ? { couponCode } : {}) };
   const result = await postJson(`/memberships/plans/${planId}/purchase`, body, formData);
   if (!result.ok)
     return {

@@ -10,4 +10,5 @@ export class StartApplicantMembershipDto {
   @IsOptional() @IsString() @MaxLength(2000) handoff?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
   @IsOptional() @IsString() @MaxLength(60) planId?: string;
+  @IsOptional() @IsString() @MaxLength(40) couponCode?: string;
 }

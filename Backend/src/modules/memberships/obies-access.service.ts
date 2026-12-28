@@ -68,6 +68,26 @@ export class ObiesAccessService {
     return this.call('GET', '/membership-access/programmes');
   }
 
+  /** What a plan would cost with this coupon, decided by OBIES (where the coupons are made). Never throws: `error` says why a code is not usable. */
+  async checkCoupon(code: string, plan: { obiesPlanId?: string | null; priceCents: number; currency: string }): Promise<{ valid: boolean; code: string; discount: number; amount: number; error: string | null }> {
+    const none = (error: string) => ({ valid: false, code: code.trim().toUpperCase(), discount: 0, amount: plan.priceCents, error });
+    if (!this.enabled) return none('Coupons are not available right now.');
+    try {
+      const r = await this.call('POST', '/membership-access/coupons/check', { code, ...(plan.obiesPlanId ? { planId: plan.obiesPlanId } : {}), amount: plan.priceCents, currency: plan.currency });
+      return { valid: !!r.valid, code: r.code, discount: Number(r.discount) || 0, amount: Number(r.amount), error: r.valid ? null : r.error || 'This coupon code is not valid' };
+    } catch (err) {
+      this.logger.warn(`OBIES coupon check failed: ${(err as Error)?.message}`);
+      return none('We could not check the coupon just now. Please try again in a moment.');
+    }
+  }
+
+  /** The membership went live: count the coupon's use in OBIES (once per membership, so a retry is harmless). Returns whether OBIES took it. */
+  async redeemCoupon(code: string, ref: string): Promise<boolean> {
+    if (!this.enabled) return false;
+    try { await this.call('POST', '/membership-access/coupons/redeem', { code, ref }); return true; }
+    catch (err) { this.logger.warn(`OBIES coupon redeem failed for ${ref}: ${(err as Error)?.message}`); return false; }
+  }
+
   /** The tracks this person was accepted into (so only those courses open), if they applied here. */
   private async tracksFor(email: string): Promise<string[]> {
     const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();

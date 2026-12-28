@@ -274,11 +274,21 @@ export class MembershipsService {
     }
 
     const identity = await this.identify(dto);
-    return this.createPurchase(plan, identity, dto.phone, dto.company ?? null);
+    return this.createPurchase(plan, identity, dto.phone, dto.company ?? null, dto.couponCode);
+  }
+
+  /** Public — the price of a plan with a coupon: the discount OBIES says the code is worth, or why it cannot be used. */
+  async previewCoupon(planId: string, code: string) {
+    const plan = await this.findPlanOrFail(planId);
+    if (!plan.published || plan.archived) throw new BadRequestException('That membership plan is no longer available.');
+    const list = Math.round(Math.max(plan.priceCents, 0));
+    if (list <= 0) return { valid: false, code: String(code ?? '').trim().toUpperCase(), listAmountCents: 0, discountCents: 0, amountCents: 0, currency: plan.currency, error: 'This plan is free: no coupon needed.' };
+    const r = await this.obies.checkCoupon(String(code ?? ''), { obiesPlanId: plan.obiesPlanId, priceCents: list, currency: plan.currency });
+    return { valid: r.valid, code: r.code, listAmountCents: list, discountCents: r.valid ? r.discount : 0, amountCents: r.valid ? r.amount : list, currency: plan.currency, error: r.error };
   }
 
   /** The sale itself, once the buyer is known: used by the public purchase route and by an accepted applicant paying from the Apply page. */
-  private async createPurchase(plan: MembershipPlanDocument, identity: { googleSub: string | null; email: string; name: string }, phone: string, company: string | null) {
+  private async createPurchase(plan: MembershipPlanDocument, identity: { googleSub: string | null; email: string; name: string }, phone: string, company: string | null, couponCode?: string | null) {
     const email = identity.email.toLowerCase();
 
     // Checked here for a clear message rather than left to the partial unique
@@ -330,7 +340,17 @@ export class MembershipsService {
     // The only place a membership's price is decided, read off the plan the
     // server just loaded. PurchaseMembershipDto declares no money field, so the
     // whitelisting ValidationPipe would have stripped one before this line.
-    const amountCents = Math.round(Math.max(plan.priceCents, 0));
+    const listAmountCents = Math.round(Math.max(plan.priceCents, 0));
+    // A coupon is worth what OBIES (where it was made) says it is worth for this plan, asked again here and not taken from the page.
+    // A code that does not work stops the purchase with the reason, rather than quietly charging the full price.
+    let amountCents = listAmountCents;
+    let discountCents = 0;
+    let usedCoupon: string | null = null;
+    if (couponCode?.trim() && listAmountCents > 0) {
+      const r = await this.obies.checkCoupon(couponCode, { obiesPlanId: plan.obiesPlanId, priceCents: listAmountCents, currency: plan.currency });
+      if (!r.valid) throw new BadRequestException(r.error || 'This coupon code is not valid');
+      amountCents = Math.max(0, Math.round(r.amount)); discountCents = listAmountCents - amountCents; usedCoupon = r.code;
+    }
     const payable = amountCents > 0;
 
     const membership = await this.model.create({
@@ -348,11 +368,14 @@ export class MembershipsService {
       status: 'pending',
       amountCents,
       currency: plan.currency,
+      listAmountCents,
+      discountCents,
+      couponCode: usedCoupon,
       paymentStatus: payable ? 'unpaid' : 'not-required',
       // 12 hex characters, as RegistrationsService mints its own — inside the
       // QR reference field's 25-char cap and readable off a bank statement.
       paymentRef: payable ? randomBytes(6).toString('hex').toUpperCase() : null,
-      history: [{ action: 'purchase', at: new Date(), by: 'member', note: null }],
+      history: [{ action: 'purchase', at: new Date(), by: 'member', note: usedCoupon ? `Coupon ${usedCoupon} took ${formatAmount(discountCents, plan.currency)} off` : null }],
     });
 
     this.recordInCrm(membership);
@@ -384,8 +407,21 @@ export class MembershipsService {
     const plan = dto.planId ? plans.find((p) => String(p._id) === dto.planId) : plans.length === 1 ? plans[0] : undefined;
     if (!plan) throw new BadRequestException(plans.length ? 'Please choose a membership plan.' : 'No membership is on sale right now. Please contact us.');
     const pending = await this.model.findOne({ email: who.email, status: 'pending', planId: plan._id }).sort({ createdAt: -1 }).exec();
-    if (pending) return this.membershipView(pending);
-    return this.createPurchase(plan, { googleSub: who.googleSub, email: who.email, name: who.name }, who.phone, null);
+    if (pending) {
+      // they came back and typed a coupon on a membership still waiting for payment: the same row, at the new price (never after a claim of payment)
+      const code = dto.couponCode?.trim();
+      if (code && pending.paymentStatus === 'unpaid' && pending.couponCode !== code.toUpperCase()) {
+        const list = Math.round(Math.max(plan.priceCents, 0));
+        const r = await this.obies.checkCoupon(code, { obiesPlanId: plan.obiesPlanId, priceCents: list, currency: plan.currency });
+        if (!r.valid) throw new BadRequestException(r.error || 'This coupon code is not valid');
+        const amount = Math.max(0, Math.round(r.amount));
+        const updated = await this.model.findOneAndUpdate({ _id: pending._id, status: 'pending', paymentStatus: 'unpaid' }, { $set: { listAmountCents: list, discountCents: list - amount, amountCents: amount, couponCode: r.code, couponRedeemed: false, ...(amount === 0 ? { paymentStatus: 'not-required', paymentRef: null } : {}) } }, { new: true }).exec();
+        if (updated && amount === 0) return this.membershipView(await this.activate(updated, 'system'));
+        if (updated) return this.membershipView(updated);
+      }
+      return this.membershipView(pending);
+    }
+    return this.createPurchase(plan, { googleSub: who.googleSub, email: who.email, name: who.name }, who.phone, null, dto.couponCode);
   }
 
   // ── Payment ────────────────────────────────────────────────────────────
@@ -639,6 +675,10 @@ export class MembershipsService {
     if (!activated) return this.findOrFail(String(doc._id));
 
     await this.applyPerks(activated);
+    // the coupon is used up now that the membership is live (idempotent in OBIES, so a retry never counts twice)
+    if (activated.couponCode && !activated.couponRedeemed) {
+      void this.obies.redeemCoupon(activated.couponCode, `singadvisor:${activated._id}`).then((ok) => (ok ? this.model.updateOne({ _id: activated!._id }, { couponRedeemed: true }).exec() : undefined)).catch(() => undefined);
+    }
     // an applicant who was ready is now enrolled, and then (or at once, for everyone else) the courses open in OBIES (retried if it cannot be reached)
     void this.admissions.onMembershipActive(activated.email).catch(() => undefined).then(() => this.obies.sync(activated));
     void this.sendWelcome(activated);

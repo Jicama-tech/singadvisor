@@ -218,12 +218,20 @@ export default function MembershipsList() {
                   </Td>
                   <Td className="whitespace-nowrap">
                     {m.paymentStatus === "not-required" ? (
-                      <span className="text-[var(--text-secondary)]">Free</span>
+                      <span className="text-[var(--text-secondary)]">
+                        Free
+                        {m.couponCode && <span className="block text-xs text-[var(--text-muted)]">coupon {m.couponCode}</span>}
+                      </span>
                     ) : (
                       <>
                         <span className="text-[var(--text-secondary)]">
                           {formatPrice(m.amountCents, m.currency)}
                         </span>
+                        {m.couponCode && (
+                          <span className="block text-xs text-[var(--text-muted)]">
+                            coupon {m.couponCode} (−{formatPrice(m.discountCents ?? 0, m.currency)})
+                          </span>
+                        )}
                         <span className="block text-xs text-[var(--text-muted)]">
                           {/* The reference is what the admin matches on the
                               bank statement, so it belongs next to the amount

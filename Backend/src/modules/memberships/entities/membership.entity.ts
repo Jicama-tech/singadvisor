@@ -137,6 +137,20 @@ export class Membership {
   @Prop({ type: String, required: true, default: 'SGD' })
   currency!: string;
 
+  /** A coupon (made in OBIES, Subscriptions → Coupons) used at purchase: the price before it, what it took off, and whether its use has been
+   * counted in OBIES yet (that happens once the membership goes live). `amountCents` above is already the price after the discount. */
+  @Prop({ type: Number, required: false, default: 0 })
+  listAmountCents!: number;
+
+  @Prop({ type: Number, required: false, default: 0 })
+  discountCents!: number;
+
+  @Prop({ type: String, required: false, default: null })
+  couponCode!: string | null;
+
+  @Prop({ type: Boolean, required: false, default: false })
+  couponRedeemed!: boolean;
+
   @Prop({ type: String, required: true, default: 'unpaid', index: true })
   paymentStatus!: MembershipPaymentStatus;
 

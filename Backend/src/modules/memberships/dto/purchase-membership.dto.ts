@@ -17,6 +17,14 @@ import {
  * off the plan the server loads, and the global whitelisting ValidationPipe
  * strips anything undeclared before the service sees it.
  */
+/** Public — "what does this plan cost with this code?" */
+export class CouponPreviewDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  code!: string;
+}
+
 export class PurchaseMembershipDto {
   /**
    * Google Identity Services ID token, verified server-side before anything in
@@ -55,4 +63,10 @@ export class PurchaseMembershipDto {
   @IsString()
   @MaxLength(160)
   company?: string;
+
+  /** A discount code made in OBIES. The server asks OBIES what it is worth; a figure from the client is never trusted. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  couponCode?: string;
 }
