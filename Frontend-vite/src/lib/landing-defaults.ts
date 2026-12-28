@@ -40,6 +40,9 @@ export const LANDING_DEFAULTS: Record<LandingSectionKey, unknown> = {
     ],
   } satisfies StatsContent,
 
+  // The rows live in the homepage settings (lib/offerings.ts); this section only has a place in the order.
+  offerings: {},
+
   pillars: {
     items: [
       {
@@ -128,6 +131,7 @@ export const LANDING_DEFAULT_ORDER: LandingSectionKey[] = [
   "hero",
   "stats",
   "pillars",
+  "offerings",
   "trainings",
   "events",
   "consultancy",

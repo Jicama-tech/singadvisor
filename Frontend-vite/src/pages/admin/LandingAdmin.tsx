@@ -17,6 +17,7 @@ const SECTION_LABELS: Record<LandingSectionKey, string> = {
   hero: "Hero",
   stats: "Stats bar",
   pillars: "Four pillars",
+  offerings: "Everything in one place",
   trainings: "Featured trainings",
   events: "Upcoming events",
   consultancy: "Consultancy",
@@ -26,6 +27,7 @@ const SECTION_LABELS: Record<LandingSectionKey, string> = {
 };
 
 const SECTION_HINTS: Partial<Record<LandingSectionKey, string>> = {
+  offerings: "Picture-and-description rows for Trainings, Events, Consultancy, Life, Careers and Blog. Edit the words and pictures inside.",
   trainings: "Copy and item count only — programmes are managed under Trainings.",
   events: "Copy and item count only — events are managed under Events.",
   careers: "Copy and item count only — openings are managed under Careers.",

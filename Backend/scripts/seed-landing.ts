@@ -78,8 +78,13 @@ const SECTIONS: { key: string; sortOrder: number; content: Record<string, unknow
     },
   },
   {
-    key: 'trainings',
+    key: 'offerings',
     sortOrder: 3,
+    content: { note: 'Edited under Landing page, Everything in one place.' },
+  },
+  {
+    key: 'trainings',
+    sortOrder: 4,
     content: {
       eyebrow: 'Trainings',
       title: 'Programmes people finish and keep using',
@@ -92,7 +97,7 @@ const SECTIONS: { key: string; sortOrder: number; content: Record<string, unknow
   },
   {
     key: 'events',
-    sortOrder: 4,
+    sortOrder: 5,
     content: {
       eyebrow: 'Events',
       title: "What's coming up",
@@ -104,7 +109,7 @@ const SECTIONS: { key: string; sortOrder: number; content: Record<string, unknow
   },
   {
     key: 'consultancy',
-    sortOrder: 5,
+    sortOrder: 6,
     content: {
       eyebrow: 'Consultancy',
       title: 'When training alone is not the answer',
@@ -117,7 +122,7 @@ const SECTIONS: { key: string; sortOrder: number; content: Record<string, unknow
   },
   {
     key: 'careers',
-    sortOrder: 6,
+    sortOrder: 7,
     content: {
       eyebrow: 'Careers',
       title: 'Come build this with us',
@@ -130,7 +135,7 @@ const SECTIONS: { key: string; sortOrder: number; content: Record<string, unknow
   },
   {
     key: 'blog',
-    sortOrder: 7,
+    sortOrder: 8,
     content: {
       eyebrow: 'Blog',
       title: "What we've learned doing the work",
@@ -142,7 +147,7 @@ const SECTIONS: { key: string; sortOrder: number; content: Record<string, unknow
   },
   {
     key: 'cta',
-    sortOrder: 8,
+    sortOrder: 9,
     content: {
       title: 'Not sure which of the four you need?',
       description:

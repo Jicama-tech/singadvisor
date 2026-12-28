@@ -186,6 +186,7 @@ export default function HomePage() {
       data.posts.length > 0 ? (
         <BlogSection content={blogCopy} variant={variantFor("blog")} items={data.posts} />
       ) : null,
+    offerings: <OfferingsSection edits={data.home.offerings} />,
     cta: <CtaSection content={cta} variant={variantFor("cta")} />,
   };
 
@@ -201,7 +202,6 @@ export default function HomePage() {
       {order.map((key) => (
         <Fragment key={key}>
           {sectionNodes[key]}
-          {key === (order.includes("pillars") ? "pillars" : "hero") && <OfferingsSection edits={data.home.offerings} />}
         </Fragment>
       ))}
     </MarketingShell>

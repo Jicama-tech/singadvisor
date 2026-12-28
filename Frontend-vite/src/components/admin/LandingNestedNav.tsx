@@ -9,13 +9,14 @@ import { cn } from "@/lib/utils";
  * pattern as EventsNestedNav (route-based tabs, sticky column, collapses
  * the primary AdminShell sidebar to icons via `isLandingDashboardRoute`):
  * an "All sections" overview tab (visibility/reorder list) plus one tab per
- * of the 9 homepage sections, each opening that section's edit form in the
+ * of the 10 homepage sections, each opening that section's edit form in the
  * content pane.
  */
 const SECTION_TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/landing/hero", label: "Hero", icon: "image" },
   { href: "/admin/landing/stats", label: "Stats bar", icon: "activity" },
   { href: "/admin/landing/pillars", label: "Four pillars", icon: "grid" },
+  { href: "/admin/landing/offerings", label: "Everything in one place", icon: "layers" },
   { href: "/admin/landing/trainings", label: "Featured trainings", icon: "sparkles" },
   { href: "/admin/landing/events", label: "Upcoming events", icon: "calendar" },
   { href: "/admin/landing/consultancy", label: "Consultancy", icon: "compass" },

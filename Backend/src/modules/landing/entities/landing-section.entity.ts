@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 
 /**
- * The nine sections of the public homepage, in their default display order.
+ * The ten sections of the public homepage, in their default display order.
  * Kept as a const union (not a free-form string) so an invalid key can never
  * be written — every route that takes a `key` param is typed against this.
  */
@@ -10,6 +10,7 @@ export const LANDING_SECTION_KEYS = [
   'hero',
   'stats',
   'pillars',
+  'offerings',
   'trainings',
   'events',
   'consultancy',

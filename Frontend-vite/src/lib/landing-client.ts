@@ -3,6 +3,7 @@ export const LANDING_SECTION_KEYS = [
   "hero",
   "stats",
   "pillars",
+  "offerings",
   "trainings",
   "events",
   "consultancy",

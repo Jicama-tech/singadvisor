@@ -15,8 +15,26 @@ export class LandingService {
     private readonly model: Model<LandingSectionDocument>,
   ) {}
 
+  /**
+   * Sections added after a site was first seeded have no row yet. Create them in their default place
+   * (right after the section they follow) the first time the list is read, so no manual seed is needed.
+   * The content of "offerings" lives in the homepage settings, so its row only holds a note.
+   */
+  private async ensureSections() {
+    if (await this.model.exists({ key: 'offerings' })) return;
+    const pillars = await this.model.findOne({ key: 'pillars' }).exec();
+    const at = pillars ? pillars.sortOrder + 1 : (await this.model.countDocuments().exec());
+    await this.model.updateMany({ sortOrder: { $gte: at } }, { $inc: { sortOrder: 1 } }).exec();
+    try {
+      await this.model.create({ key: 'offerings', visible: true, sortOrder: at, variant: 'modern', content: { note: 'Edited under Landing page, Everything in one place.' } });
+    } catch (err) {
+      if ((err as { code?: number }).code !== 11000) throw err; // another request created it first
+    }
+  }
+
   /** Public homepage feed: visible sections only, in display order. */
-  findAllPublic() {
+  async findAllPublic() {
+    await this.ensureSections();
     return this.model
       .find({ visible: true })
       .sort({ sortOrder: 1 })
@@ -25,7 +43,8 @@ export class LandingService {
   }
 
   /** Admin list view: everything, including hidden sections. */
-  findAllForAdmin() {
+  async findAllForAdmin() {
+    await this.ensureSections();
     return this.model.find().sort({ sortOrder: 1 }).exec();
   }
 

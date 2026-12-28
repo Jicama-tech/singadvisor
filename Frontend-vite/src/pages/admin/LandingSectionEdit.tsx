@@ -41,11 +41,13 @@ import {
   saveTrainingsListSection,
 } from "@/adminActions";
 import type { FormState } from "@/lib/form-state";
+import { OfferingsEditor } from "@/components/admin/OfferingsEditor";
 
 const SECTION_LABELS: Record<LandingSectionKey, string> = {
   hero: "Hero",
   stats: "Stats bar",
   pillars: "Four pillars",
+  offerings: "Everything in one place",
   trainings: "Featured trainings",
   events: "Upcoming events",
   consultancy: "Consultancy",
@@ -204,6 +206,8 @@ export default function LandingSectionEdit() {
         {key === "pillars" && (
           <PillarsSectionForm content={section.content as PillarsContent} variant={section.variant} action={navigateOnOk(savePillarsSection)} />
         )}
+
+        {key === "offerings" && <OfferingsEditor />}
 
         {key === "consultancy" && (
           <ConsultancySectionForm
