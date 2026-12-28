@@ -4,12 +4,14 @@ import { PageHeading, Panel } from "@/components/admin/AdminUI";
 import { FieldEditor } from "@/components/admin/pages/FieldEditor";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { BLOCK_DEFS, BUILTIN_LABEL, newBlock, str, type Block, type BlockType } from "@/lib/blocks";
+import { BLOCK_DEFS, BUILTIN_LABEL, LAYOUT_FIELDS, newBlock, str, type Block, type BlockType } from "@/lib/blocks";
+import { TEMPLATE_PAGES, templateBlocks } from "@/lib/page-templates";
 import { deleteSitePage, getSitePageAdmin, saveSitePage, type PageHeader } from "@/lib/pages-client";
 
 const inputCls = "w-full rounded-xl border border-[var(--border-strong)] bg-transparent px-3 py-2 text-sm";
 const labelOf = (b: Block) => (b.type === "builtin" ? BUILTIN_LABEL : BLOCK_DEFS[b.type].label);
-const summaryOf = (b: Block) => (b.type === "builtin" ? "The page as it is built into the site" : str(b.props.title) || str(b.props.eyebrow) || str(b.props.caption) || str(b.props.source) || "");
+const firstItem = (b: Block) => { const l = b.props.items; return Array.isArray(l) && l[0] && typeof l[0] === "object" ? str((l[0] as Record<string, unknown>).title) || str((l[0] as Record<string, unknown>).label) || str((l[0] as Record<string, unknown>).value) : ""; };
+const summaryOf = (b: Block) => (b.type === "builtin" ? "The page as it is built into the site" : str(b.props.title) || str(b.props.eyebrow) || str(b.props.caption) || str(b.props.name) || firstItem(b) || str(b.props.body).replace(/\s+/g, " ").slice(0, 70) || str(b.props.head) || str(b.props.source) || "");
 
 /** The address a page lives at on the public site. */
 const publicPath = (slug: string, custom: boolean) => (custom ? `/p/${slug}` : slug === "home" ? "/" : `/${slug}`);
@@ -27,6 +29,7 @@ export default function PageEditor() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [converting, setConverting] = useState(false);
 
   useEffect(() => {
     let off = false;
@@ -66,6 +69,19 @@ export default function PageEditor() {
     } finally { setSaving(false); }
   }
 
+  async function convert() {
+    const label = TEMPLATE_PAGES[slug]?.label ?? slug;
+    if (!window.confirm(`Turn the ${label} page into editable blocks? The blocks replace the page's built-in content in this editor. Nothing changes on the site until you press Save, and "Back to the original page" undoes it.`)) return;
+    setConverting(true); setMsg(null);
+    try {
+      const made = await templateBlocks(slug);
+      if (!made) throw new Error("This page has no blocks to start from.");
+      edit(() => made); setOpen(null);
+      setMsg({ ok: true, text: `${made.length} blocks are ready. Look them over, then press Save changes.` });
+    } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not make the blocks." }); }
+    finally { setConverting(false); }
+  }
+
   async function remove() {
     if (!window.confirm(`Delete the page "${title}"? This cannot be undone.`)) return;
     try { await deleteSitePage(slug); navigate("/admin/pages"); } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not delete." }); }
@@ -88,6 +104,21 @@ export default function PageEditor() {
         }
       />
       {msg && <p role="status" className={`mb-4 rounded-xl px-4 py-2.5 text-sm ${msg.ok ? "bg-emerald-500/10 text-emerald-700" : "bg-red-500/10 text-red-700"}`}>{msg.text}</p>}
+
+      {!custom && TEMPLATE_PAGES[slug] && (() => {
+        const asBlocks = !blocks.some((b) => b.type === "builtin");
+        return (
+          <Panel className="mb-5 flex flex-wrap items-center justify-between gap-3 border-[var(--accent)]/40 p-5">
+            <div className="max-w-xl">
+              <h2 className="text-base font-semibold">{asBlocks ? "This page is made of editable blocks" : "Turn this page into editable blocks"}</h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{asBlocks ? "Edit any block below. To go back to how the page was built into the site, use the button." : TEMPLATE_PAGES[slug].note}</p>
+            </div>
+            {asBlocks
+              ? <Button type="button" variant="secondary" onClick={() => { if (window.confirm("Go back to the original page? Your blocks on this page are removed when you press Save.")) { edit(() => [newBlock("builtin")]); setOpen(null); } }}>Back to the original page</Button>
+              : <Button type="button" onClick={convert} disabled={converting}>{converting ? "Preparing…" : "Turn into blocks"}</Button>}
+          </Panel>
+        );
+      })()}
 
       {!custom && (
         <Panel className="mb-5 flex flex-wrap items-center justify-between gap-3 p-5">
@@ -149,6 +180,14 @@ export default function PageEditor() {
                     {def.fields.map((f) => (
                       <FieldEditor key={f.key} field={f} value={b.props[f.key]} onChange={(v) => edit((x) => x.map((y) => (y.id === b.id ? { ...y, props: { ...y.props, [f.key]: v } } : y)))} />
                     ))}
+                    <details className="rounded-xl border border-[var(--border-subtle)] px-4 py-3">
+                      <summary className="cursor-pointer text-sm font-medium">Layout: section name, background and spacing</summary>
+                      <div className="mt-3 space-y-3">
+                        {LAYOUT_FIELDS.map((f) => (
+                          <FieldEditor key={f.key} field={f} value={b.props[f.key]} onChange={(v) => edit((x) => x.map((y) => (y.id === b.id ? { ...y, props: { ...y.props, [f.key]: v } } : y)))} />
+                        ))}
+                      </div>
+                    </details>
                   </div>
                 )}
               </Panel>

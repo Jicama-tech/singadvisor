@@ -9,6 +9,7 @@ export const BUILTIN_PAGE_SLUGS = ['home', 'events', 'consultancy', 'careers', '
 /** Every kind of block a page can hold. "builtin" stands for the page's own content, so it can be moved among the others. */
 export const BLOCK_TYPES = [
   'builtin', 'hero', 'text', 'image', 'video', 'imageText', 'cards', 'stats', 'faq', 'gallery', 'cta', 'carousel', 'spacer',
+  'table', 'bars', 'steps', 'contact', 'anchorNav', 'team',
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 

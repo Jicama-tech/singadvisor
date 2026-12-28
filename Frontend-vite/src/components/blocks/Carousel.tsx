@@ -97,8 +97,8 @@ export function Carousel({ source, count, eyebrow, title, description, viewAllLa
   const all = viewAllHref || CAROUSEL_SOURCES.find(([v]) => v === source)?.[2] || "";
 
   return (
-    <section className="py-12 md:py-16">
-      <div className="container-page">
+    <div>
+      <div>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             {eyebrow && <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{eyebrow}</span>}
@@ -130,6 +130,6 @@ export function Carousel({ source, count, eyebrow, title, description, viewAllLa
           </ul>
         )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-/** A link that stays inside this app when it can: /trainings and /learn are other apps, so those (and mailto:, tel:, https://) are plain anchors. */
+/** A link that stays inside this app when it can: /trainings and /learn are other apps, so those (and #sections, mailto:, tel:, https://) are plain anchors. */
 export function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
   const inApp = href.startsWith("/") && !href.startsWith("/trainings") && !href.startsWith("/learn");
   const external = /^https?:\/\//.test(href);

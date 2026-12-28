@@ -8,24 +8,25 @@ import { BLOCK_TYPES, type BlockType, type PageBlock } from './entities/site-pag
  *   image / video / poster / src -> an upload, a shipped image, or https://
  *   embed              -> a YouTube or Vimeo address
  */
-const MAX_BLOCKS = 80;
-const MAX_TEXT = 4000;
-const MAX_ITEMS = 24;
+const MAX_BLOCKS = 250;
+const MAX_TEXT = 6000;
+const MAX_ITEMS = 40;
 const MAX_DEPTH = 3;
 
-const okLink = (v: string) => v === '' || (v.startsWith('/') && !v.startsWith('//')) || /^https:\/\/\S+$/.test(v) || /^(mailto|tel):[^\s]+$/.test(v);
+const okLink = (v: string) => v === '' || /^#[A-Za-z0-9_-]{1,40}$/.test(v) || (v.startsWith('/') && !v.startsWith('//')) || /^https:\/\/\S+$/.test(v) || /^(mailto|tel):[^\s]+$/.test(v);
 const okMedia = (v: string) => v === '' || v.startsWith('/uploads/') || v.startsWith('/Images/') || /^https:\/\/\S+$/.test(v);
 const okEmbed = (v: string) => v === '' || /^https:\/\/(www\.)?(youtube\.com|youtu\.be|player\.vimeo\.com|vimeo\.com)\//.test(v);
 
 const isLinkKey = (k: string) => k === 'href' || k.endsWith('Href');
-const isMediaKey = (k: string) => ['image', 'video', 'poster', 'src'].includes(k) || k.endsWith('Image');
+const isMediaKey = (k: string) => ['image', 'image2', 'video', 'poster', 'src'].includes(k) || k.endsWith('Image');
 
 function clean(value: unknown, key: string, depth: number): unknown {
   if (depth > MAX_DEPTH) throw new BadRequestException('A block is nested too deeply.');
   if (typeof value === 'string') {
     const v = value.trim();
     if (v.length > MAX_TEXT) throw new BadRequestException(`"${key}" is too long.`);
-    if (isLinkKey(key) && !okLink(v)) throw new BadRequestException('A link must be a page on this site (starting with /), an https:// address, mailto: or tel:.');
+    if (key === 'anchor' && !/^[A-Za-z0-9_-]{0,40}$/.test(v)) throw new BadRequestException('A section name can use letters, numbers, dashes and underscores only.');
+    if (isLinkKey(key) && !okLink(v)) throw new BadRequestException('A link must be a page on this site (starting with /), a #section on the page, an https:// address, mailto: or tel:.');
     if (isMediaKey(key) && !okMedia(v)) throw new BadRequestException('A picture or video must be an upload or an https:// address.');
     if (key === 'embed' && !okEmbed(v)) throw new BadRequestException('A video link must be a YouTube or Vimeo address.');
     return v;
