@@ -168,7 +168,7 @@ export const BLOCK_DEFS: Record<Exclude<BlockType, "builtin">, BlockDef> = {
   },
   carousel: {
     label: "Carousel",
-    hint: "A sliding row of cards taken from your own content: events, blog, newsletter, trainings and more.",
+    hint: "A sliding row of cards taken from your own content: events, blog, newsletter, trainings and more. It hides itself if there is nothing to show yet.",
     fields: [
       { key: "source", label: "What should it show?", kind: "select", options: CAROUSEL_SOURCES.map(([v, l]) => [v, l] as [string, string]) },
       { key: "eyebrow", label: "Small heading", kind: "text" },

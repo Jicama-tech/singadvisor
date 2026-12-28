@@ -29,8 +29,21 @@ async function store<T>(path: string): Promise<T | null> {
 async function load(source: string, count: number): Promise<Item[]> {
   switch (source) {
     case "events": {
-      const rows = await fetchPublishedEvents();
-      return rows.slice(0, count).map(toEventCardData).map((e) => ({ key: e.slug, title: e.title, text: clip(e.summary), image: e.image, href: `/events/${e.slug}`, meta: day(e.startDate) }));
+      // Upcoming events first; when there are fewer than asked for (or none), the most recent past ones fill the row.
+      const upcoming = await fetchPublishedEvents();
+      let rows = upcoming.slice(0, count).map((e) => ({ e, past: false }));
+      if (rows.length < count) {
+        const seen = new Set(upcoming.map((e) => e.slug));
+        const past = (await fetchPublishedEvents({ includePast: true }))
+          .filter((e) => !seen.has(e.slug))
+          .sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate))
+          .slice(0, count - rows.length);
+        rows = [...rows, ...past.map((e) => ({ e, past: true }))];
+      }
+      return rows.map(({ e, past }) => {
+        const c = toEventCardData(e);
+        return { key: c.slug, title: c.title, text: clip(c.summary), image: c.image, href: `/events/${c.slug}`, meta: `${past ? "Past event · " : ""}${day(c.startDate)}` };
+      });
     }
     case "blog": {
       const rows = await fetchPosts();
