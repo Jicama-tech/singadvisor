@@ -25,6 +25,7 @@ const COLUMNS = [
       { href: "/events", label: "Events" },
       { href: "/consultancy", label: "Consultancy" },
       { href: "/careers", label: "Careers" },
+      { href: "/life", label: "Life" },
     ],
   },
   {

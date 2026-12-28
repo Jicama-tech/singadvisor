@@ -48,6 +48,7 @@ const CrmNew = lazy(() => import("@/pages/admin/CrmNew"));
 // ---- public pages ----------------------------------------------------------
 const HomePage = lazy(() => import("@/pages/public/HomePage"));
 const AboutPage = lazy(() => import("@/pages/public/AboutPage"));
+const LifePage = lazy(() => import("@/pages/public/LifePage"));
 const ContactPage = lazy(() => import("@/pages/public/ContactPage"));
 const EventsIndex = lazy(() => import("@/pages/public/EventsIndex"));
 const EventDetail = lazy(() => import("@/pages/public/EventDetail"));
@@ -82,6 +83,7 @@ export default function App() {
         {/* ---- public marketing site -------------------------------------- */}
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/life" element={<LifePage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/events" element={<EventsIndex />} />
         <Route path="/events/:slug" element={<EventDetail />} />
