@@ -201,7 +201,7 @@ export default function HomePage() {
       {order.map((key) => (
         <Fragment key={key}>
           {sectionNodes[key]}
-          {key === (order.includes("pillars") ? "pillars" : "hero") && <OfferingsSection />}
+          {key === (order.includes("pillars") ? "pillars" : "hero") && <OfferingsSection edits={data.home.offerings} />}
         </Fragment>
       ))}
     </MarketingShell>

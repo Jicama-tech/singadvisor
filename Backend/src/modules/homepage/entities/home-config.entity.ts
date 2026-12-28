@@ -18,6 +18,16 @@ export class HomeConfig {
   @Prop({ type: [String], default: [] })
   tips!: string[];
 
+  /**
+   * Edits to the homepage's "Everything in one place" rows, one per row key. A blank field means
+   * the site's own wording for that row; `show: false` hides the row.
+   */
+  @Prop({
+    type: [{ _id: false, key: String, show: { type: Boolean, default: true }, eyebrow: String, title: String, body: String, points: [String], cta: String, href: String, image: String, alt: String }],
+    default: [],
+  })
+  offerings!: { key: string; show: boolean; eyebrow: string; title: string; body: string; points: string[]; cta: string; href: string; image: string; alt: string }[];
+
   /** The floating chat assistant. Off until an admin switches it on. */
   @Prop({ type: Boolean, default: false })
   chatEnabled!: boolean;
