@@ -72,7 +72,7 @@ export default function AdmissionsList() {
   return (
     <div>
       {confirmDialog}
-      <PageHeading title="Applications" description="Applicants from the Apply page: review, interview, then they choose a membership and pay. Their courses open when the payment is verified." />
+      <PageHeading title="Applications" description="Applicants from the Apply page: review, an optional interview (you can skip it and ask for payment straight away), then they choose a membership and pay. Their courses open when the payment is verified." />
       <div className="mb-5 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button key={f.key} onClick={() => setFilter(f.key)} className={`rounded-full border px-3 py-1 text-sm ${filter === f.key ? "bg-[var(--accent)] text-white border-transparent" : "border-[var(--border-subtle)]"}`}>
@@ -98,7 +98,7 @@ export default function AdmissionsList() {
                     ))}
                   </dl>
                   {a.interview && <p><strong>Interview:</strong> {new Date(a.interview.at).toLocaleString("en-SG", { timeZone: "Asia/Singapore", dateStyle: "medium", timeStyle: "short" })}, {a.interview.durationMin} min {a.interview.link && <a className="underline" href={a.interview.link} target="_blank" rel="noreferrer">link</a>}</p>}
-                  {a.stage === "review" && <div className="flex gap-2"><Button disabled={busy === a.id} onClick={() => act(a.id, "approve", undefined, "Approved. The applicant was emailed.")}>Approve</Button></div>}
+                  {a.stage === "review" && <div className="flex gap-2"><Button disabled={busy === a.id} onClick={() => act(a.id, "approve", undefined, "Approved. The applicant was emailed.")}>Approve</Button><Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "ready", undefined, "Approved without an interview: the applicant was told to choose a membership and pay.")}>Approve and skip interview: ask for payment</Button></div>}
                   {a.stage === "interview" && (
                     <div className="flex flex-col gap-3 rounded-[var(--radius-card)] surface-sunken p-3">
                       <p className="font-medium">{a.interview ? "Reschedule the interview" : "Schedule the interview"}</p>
@@ -110,7 +110,7 @@ export default function AdmissionsList() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button disabled={busy === a.id || !form.at} onClick={() => act(a.id, "interview", { at: new Date(`${form.at}:00+08:00`).toISOString(), durationMin: Number(form.durationMin), link: form.link || undefined, note: form.note || undefined }, "Interview saved and the applicant was emailed.")}>{a.interview ? "Reschedule" : "Schedule"}</Button>
-                        {a.interview && <Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "ready", undefined, "Marked ready: the applicant was told to choose a membership.")}>Interview done: ready to pay</Button>}
+                        <Button variant="secondary" disabled={busy === a.id} onClick={() => act(a.id, "ready", undefined, "Marked ready: the applicant was told to choose a membership.")}>{a.interview ? "Interview done: ready to pay" : "Skip interview: ask for payment"}</Button>
                       </div>
                       <p className="text-xs text-[var(--text-muted)]">Times are Singapore time.</p>
                     </div>

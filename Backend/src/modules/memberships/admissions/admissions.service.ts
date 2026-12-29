@@ -190,8 +190,9 @@ export class AdmissionsService {
 
   async ready(id: string, by: string) {
     const cur = await this.get(id);
-    if (cur.stage === 'interview' && !cur.interview) throw new BadRequestException('Schedule the interview first.');
-    const a = await this.move(cur, ['interview'], 'ready', 'ready to enrol', by);
+    // the interview is optional: staff can ask for payment straight from review, or from the interview stage without scheduling anything
+    const skipped = !cur.interview;
+    const a = await this.move(cur, ['review', 'interview'], 'ready', skipped ? 'ready to enrol (interview skipped)' : 'ready to enrol', by);
     // they paid first: approved means they start now, with no second payment
     const paid = await this.memberships.findOne({ email: a.email, status: 'active', endDate: { $gt: new Date() } }).exec();
     if (paid) {
@@ -200,11 +201,11 @@ export class AdmissionsService {
       await a.save();
       void this.obies.sync(paid);
       void this.send(a, 'You are in: your courses are open', 'Welcome',
-        [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. Your membership is already paid, so your training courses are open now.`), emailButton('Start learning', `${siteUrl()}/trainings`)]);
+        [p(`Hi ${esc(a.name)},`), p(`Congratulations, ${skipped ? 'your application was approved' : 'you passed'}. Your membership is already paid, so your training courses are open now.`), emailButton('Start learning', `${siteUrl()}/trainings`)]);
       return a;
     }
     void this.send(a, 'You are ready to enrol', 'You are in: pay for your membership',
-      [p(`Hi ${esc(a.name)},`), p(`Congratulations, you passed. The last step is to pay for your membership, which you can do on the same page you applied on. Your courses open as soon as the payment is confirmed.`),
+      [p(`Hi ${esc(a.name)},`), p(`Congratulations, ${skipped ? 'your application was approved' : 'you passed'}. The last step is to pay for your membership, which you can do on the same page you applied on. Your courses open as soon as the payment is confirmed.`),
        emailButton('Pay for your membership', `${siteUrl()}/apply`)]);
     return a;
   }
