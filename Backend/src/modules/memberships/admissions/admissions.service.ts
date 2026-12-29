@@ -14,6 +14,8 @@ import { ApplyDto, DeclineDto, MineDto, ScheduleInterviewDto } from './dto/admis
 const STAGE_LABEL: Record<AdmissionStage, string> = {
   review: 'Waiting for review', interview: 'Interview', ready: 'Approved: pay for your membership', enrolled: 'Enrolled', declined: 'Not accepted',
 };
+/** The levels offered in the Apply form's Class dropdown. */
+const CLASS_LEVELS = ['Primary (below 6th)', 'Secondary (up to 10th)', 'Junior College', 'Graduate'];
 const DETAIL_KEYS = ['dob', 'grade', 'school', 'city', 'parentName', 'parentEmail', 'parentPhone', 'parentRelation'];
 
 function esc(v: string): string { return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -70,7 +72,7 @@ export class AdmissionsService {
     const dob = details.dob ?? '';
     const born = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
     if (!born || Number.isNaN(born.getTime()) || born.getTime() > Date.now()) throw new BadRequestException('Please enter your date of birth.');
-    if (!details.grade) throw new BadRequestException('Please enter your class.');
+    if (!CLASS_LEVELS.includes(details.grade)) throw new BadRequestException('Please choose your class: Primary, Secondary, Junior College or Graduate.');
     const now = new Date();
     let age = now.getUTCFullYear() - born.getUTCFullYear();
     if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate())) age--;

@@ -23,6 +23,9 @@ type Status = {
 } | null;
 
 const AVAILABILITY = ["Full Time", "Part Time", "Number of Hours per day", "any restrictions"];
+/** The levels offered in the Class dropdown (the same list is checked on the server). */
+const CLASS_LEVELS = ["Primary (below 6th)", "Secondary (up to 10th)", "Junior College", "Graduate"];
+
 const STEPS = [
   { key: "application", label: "Application" },
   { key: "review", label: "In review" },
@@ -188,7 +191,7 @@ export default function ApplyPage() {
     if (!who) return;
     setError(null);
     if (!d.dob || !ageOf(d.dob) && ageOf(d.dob) !== 0) return setError("Please enter your date of birth.");
-    if (!d.grade?.trim()) return setError("Please enter your class.");
+    if (!d.grade?.trim()) return setError("Please choose your class.");
     if (minor) {
       const phoneDigits = (d.parentPhone ?? "").replace(/\D/g, "");
       if (!d.parentName?.trim() || !d.parentEmail?.trim() || !d.parentRelation || phoneDigits.length < 7) return setError("Because you are under 16, please fill in all your parent or guardian details: name, email, phone and relationship.");
@@ -289,7 +292,7 @@ export default function ApplyPage() {
                   <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
                   <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
                   <Field label="Date of birth" htmlFor="ap-dob" required><Input id="ap-dob" type="date" required max={today} min="1920-01-01" onChange={set("dob")} /></Field>
-                  <Field label="Class" htmlFor="ap-grade" required><Input id="ap-grade" required placeholder="e.g. Secondary 3" onChange={set("grade")} /></Field>
+                  <Field label="Class" htmlFor="ap-grade" required><Select id="ap-grade" required defaultValue="" onChange={(e) => setD((x) => ({ ...x, grade: e.target.value }))}><option value="">Choose your level</option>{CLASS_LEVELS.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
                   <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
                   <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
                 </div>
