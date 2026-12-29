@@ -77,6 +77,7 @@ function PayForMembership({ who }: { who: object }) {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [planId, setPlanId] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
+  const [quote, setQuote] = useState<number | null>(null); // what the coupon leaves to pay, once one is applied
   const [handle, setHandle] = useState<MembershipPaymentHandle | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +90,7 @@ function PayForMembership({ who }: { who: object }) {
     setBusy(true); setError(null);
     try {
       const r = await post<{ membershipId: string; amountCents: number; currency: string; paymentStatus: string; status: string }>("/memberships/apply-start", { ...who, planId, ...(coupon ? { couponCode: coupon } : {}) });
-      if (r.paymentStatus === "unpaid" || r.paymentStatus === "claimed" || r.paymentStatus === "paid") setHandle({ membershipId: r.membershipId, amountCents: r.amountCents, currency: r.currency });
+      if (r.paymentStatus === "unpaid" || r.paymentStatus === "claimed" || r.paymentStatus === "paid" || r.paymentStatus === "not-required") setHandle({ membershipId: r.membershipId, amountCents: r.amountCents, currency: r.currency });
       else setError("Your membership is already active. Check your email for the details.");
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
@@ -102,7 +103,7 @@ function PayForMembership({ who }: { who: object }) {
       <p className="text-[var(--text-secondary)]">You are in. Pay for your membership below to open your courses.</p>
       {plans.map((p) => (
         <label key={p._id} className={`flex cursor-pointer gap-3 rounded-[var(--radius-card)] border p-4 ${planId === p._id ? "border-[var(--accent)]" : "border-[var(--border-subtle)]"}`}>
-          {plans.length > 1 && <input type="radio" name="plan" className="mt-1" checked={planId === p._id} onChange={() => { setPlanId(p._id); setCoupon(null); }} />}
+          {plans.length > 1 && <input type="radio" name="plan" className="mt-1" checked={planId === p._id} onChange={() => { setPlanId(p._id); setCoupon(null); setQuote(null); }} />}
           <span className="flex-1">
             <span className="flex flex-wrap items-baseline justify-between gap-2"><b className="text-base">{p.name}</b><span className="text-lg font-semibold">{p.priceCents > 0 ? formatPrice(p.priceCents, p.currency) : "Free"}</span></span>
             {p.description && <span className="mt-1 block text-[var(--text-secondary)]">{p.description}</span>}
@@ -110,9 +111,9 @@ function PayForMembership({ who }: { who: object }) {
           </span>
         </label>
       ))}
-      {planId && plans.find((p) => p._id === planId)?.priceCents ? <CouponBox key={planId} planId={planId} onApplied={setCoupon} /> : null}
+      {planId && plans.find((p) => p._id === planId)?.priceCents ? <CouponBox key={planId} planId={planId} onApplied={(c, r) => { setCoupon(c); setQuote(r ? r.amountCents : null); }} /> : null}
       {error && <p role="alert" className="text-[var(--danger,#dc2626)]">{error}</p>}
-      <div><Button onClick={start} disabled={busy || !planId}>{busy ? "Please wait…" : "Pay now"}</Button></div>
+      <div><Button onClick={start} disabled={busy || !planId}>{busy ? "Please wait…" : quote === 0 ? "Start my free membership" : quote ? `Pay ${formatPrice(quote, plans.find((p) => p._id === planId)?.currency ?? "SGD")}` : "Pay now"}</Button></div>
     </div>
   );
 }

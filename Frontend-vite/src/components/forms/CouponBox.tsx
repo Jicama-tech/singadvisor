@@ -17,7 +17,7 @@ export type CouponResult = {
  * this plan, so what shows here is only a preview — the purchase asks again and the price it charges is the one it works out itself.
  * `onApplied` reports the code that is good to send with the purchase (null when none, or after Remove).
  */
-export function CouponBox({ planId, onApplied }: { planId: string; onApplied: (code: string | null) => void }) {
+export function CouponBox({ planId, onApplied }: { planId: string; onApplied: (code: string | null, result?: CouponResult | null) => void }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export function CouponBox({ planId, onApplied }: { planId: string; onApplied: (c
       });
       if (r.valid) {
         setResult(r);
-        onApplied(r.code);
+        onApplied(r.code, r);
       } else {
         setResult(null);
         onApplied(null);
@@ -74,6 +74,7 @@ export function CouponBox({ planId, onApplied }: { planId: string; onApplied: (c
           <s>{formatPrice(result.listAmountCents, result.currency)}</s>{" "}
           <b className="text-[var(--text-primary)]">{result.amountCents > 0 ? formatPrice(result.amountCents, result.currency) : "Free"}</b>
         </p>
+        {result.amountCents <= 0 && <p className="mt-1 font-medium text-[var(--accent)]">100% off: no payment needed, your membership starts straight away.</p>}
       </div>
     );
   }

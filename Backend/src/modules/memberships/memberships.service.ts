@@ -410,18 +410,32 @@ export class MembershipsService {
     if (pending) {
       // they came back and typed a coupon on a membership still waiting for payment: the same row, at the new price (never after a claim of payment)
       const code = dto.couponCode?.trim();
-      if (code && pending.paymentStatus === 'unpaid' && pending.couponCode !== code.toUpperCase()) {
-        const list = Math.round(Math.max(plan.priceCents, 0));
-        const r = await this.obies.checkCoupon(code, { obiesPlanId: plan.obiesPlanId, priceCents: list, currency: plan.currency });
-        if (!r.valid) throw new BadRequestException(r.error || 'This coupon code is not valid');
-        const amount = Math.max(0, Math.round(r.amount));
-        const updated = await this.model.findOneAndUpdate({ _id: pending._id, status: 'pending', paymentStatus: 'unpaid' }, { $set: { listAmountCents: list, discountCents: list - amount, amountCents: amount, couponCode: r.code, couponRedeemed: false, ...(amount === 0 ? { paymentStatus: 'not-required', paymentRef: null } : {}) } }, { new: true }).exec();
-        if (updated && amount === 0) return this.membershipView(await this.activate(updated, 'system'));
-        if (updated) return this.membershipView(updated);
-      }
+      if (code && pending.paymentStatus === 'unpaid' && pending.couponCode !== code.toUpperCase()) return this.repriceWithCoupon(pending, plan, code);
       return this.membershipView(pending);
     }
     return this.createPurchase(plan, { googleSub: who.googleSub, email: who.email, name: who.name }, who.phone, null, dto.couponCode);
+  }
+
+  /** A membership still waiting for payment gets the coupon: the same row at the new price. Free after the coupon = active at once. Throws the coupon's own reason when it is no good. */
+  private async repriceWithCoupon(pending: MembershipDocument, plan: MembershipPlanDocument, code: string) {
+    const list = Math.round(Math.max(plan.priceCents, 0));
+    const r = await this.obies.checkCoupon(code, { obiesPlanId: plan.obiesPlanId, priceCents: list, currency: plan.currency });
+    if (!r.valid) throw new BadRequestException(r.error || 'This coupon code is not valid');
+    const amount = Math.max(0, Math.round(r.amount));
+    const updated = await this.model.findOneAndUpdate({ _id: pending._id, status: 'pending', paymentStatus: 'unpaid' }, { $set: { listAmountCents: list, discountCents: list - amount, amountCents: amount, couponCode: r.code, couponRedeemed: false, ...(amount === 0 ? { paymentStatus: 'not-required', paymentRef: null } : {}) } }, { new: true }).exec();
+    if (updated && amount === 0) return this.membershipView(await this.activate(updated, 'system'));
+    return this.membershipView(updated ?? pending);
+  }
+
+  /** "Have a coupon?" on the payment screen itself: re-prices the unpaid membership, and the screen then asks for a fresh QR for the new amount. */
+  async applyCouponToMembership(id: string, code: string) {
+    const doc = await this.findOrFail(id);
+    if (doc.status !== 'pending' || doc.paymentStatus !== 'unpaid') throw new BadRequestException('A coupon can only be added before you have paid.');
+    const clean = String(code ?? '').trim();
+    if (!clean) throw new BadRequestException('Enter a coupon code.');
+    if (doc.couponCode === clean.toUpperCase()) return this.membershipView(doc);
+    const plan = await this.findPlanOrFail(String(doc.planId));
+    return this.repriceWithCoupon(doc, plan, clean);
   }
 
   // ── Payment ────────────────────────────────────────────────────────────
@@ -452,6 +466,9 @@ export class MembershipsService {
       endDate: doc.endDate,
       paymentClaimedAt: doc.paymentClaimedAt,
       paymentVerifiedAt: doc.paymentVerifiedAt,
+      couponCode: doc.couponCode ?? null,
+      listAmountCents: doc.listAmountCents ?? doc.amountCents,
+      discountCents: doc.discountCents ?? 0,
     };
   }
 
@@ -477,9 +494,8 @@ export class MembershipsService {
    * bought must not change what the QR asks for. */
   async paynowQr(id: string) {
     const doc = await this.findOrFail(id);
-    if (doc.paymentStatus === 'not-required' || doc.amountCents <= 0) {
-      throw new BadRequestException('This membership is free — there is nothing to pay.');
-    }
+    // free (a 100% coupon, or a free plan): no code to show, and the screen says so instead of failing
+    if (doc.paymentStatus === 'not-required' || doc.amountCents <= 0) return this.paymentView(doc);
 
     // Cents → dollars, here and nowhere else: PaynowService takes a major-unit
     // amount, so handing it `amountCents` would encode a hundredfold overcharge.

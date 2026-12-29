@@ -82,6 +82,12 @@ export class MembershipsController {
     return this.service.myMembership(dto.credential);
   }
 
+  /** Public — a coupon typed on the payment screen: the unpaid membership is re-priced (or made free) and the screen fetches the QR again. */
+  @Post(':id/coupon')
+  couponOnMembership(@Param('id') id: string, @Body() dto: CouponPreviewDto) {
+    return this.service.applyCouponToMembership(id, dto.code);
+  }
+
   /** Public — the QR for the amount this membership was bought at, for a buyer
    * who has no session, exactly as the enrolment flow's own paynow-qr. */
   @Get(':id/paynow-qr')

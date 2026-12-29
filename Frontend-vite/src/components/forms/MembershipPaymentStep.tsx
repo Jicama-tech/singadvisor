@@ -4,6 +4,7 @@ import {
   fetchMembershipPayment,
   type MembershipPaymentHandle,
   type MembershipPaymentView,
+  applyMembershipCoupon,
 } from "@/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -36,6 +37,9 @@ export function MembershipPaymentStep({
   const [payerReference, setPayerReference] = useState("");
   const [claiming, setClaiming] = useState(false);
   const [deferred, setDeferred] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const { membershipId } = payment;
 
@@ -52,6 +56,23 @@ export function MembershipPaymentStep({
     void loadQr();
   }, [loadQr]);
 
+  async function addCoupon() {
+    const c = couponCode.trim();
+    if (!c) return;
+    setCouponBusy(true);
+    setCouponError(null);
+    try {
+      const r = await applyMembershipCoupon(membershipId, c);
+      // paid in full by the coupon: the free panel is shown; otherwise the QR is made again for the new amount
+      setView(r.amountCents > 0 ? await fetchMembershipPayment(membershipId) : r);
+      setCouponCode("");
+    } catch (err) {
+      setCouponError(err instanceof Error ? err.message : "We could not check the coupon just now.");
+    } finally {
+      setCouponBusy(false);
+    }
+  }
+
   async function claim() {
     setClaiming(true);
     setError(null);
@@ -62,6 +83,33 @@ export function MembershipPaymentStep({
     } finally {
       setClaiming(false);
     }
+  }
+
+  // Nothing to pay: a 100% coupon (or a free plan). The membership is already running, so say that and show no QR.
+  if (view && (view.paymentStatus === "not-required" || (view.amountCents <= 0 && view.paymentStatus !== "paid"))) {
+    return (
+      <StepPanel tone="accent">
+        <StepIcon name="check" />
+        <p className="font-medium text-[var(--text-primary)]">
+          {view.couponCode ? "Your coupon covers it all" : "This membership is free"}
+        </p>
+        <p className="max-w-sm text-sm text-[var(--text-secondary)]">
+          {view.couponCode && (
+            <>
+              Coupon <b className="font-mono">{view.couponCode}</b> took off{" "}
+              {formatPrice(view.discountCents ?? view.listAmountCents ?? 0, view.currency)}, so there is nothing to pay.{" "}
+            </>
+          )}
+          {view.status === "active"
+            ? `Your ${view.planName} membership is active${
+                view.endDate
+                  ? ` until ${new Date(view.endDate).toLocaleDateString("en-SG", { day: "numeric", month: "long", year: "numeric" })}`
+                  : ""
+              }.`
+            : `Your ${view.planName} membership is being set up.`}
+        </p>
+      </StepPanel>
+    );
   }
 
   // Somebody got to the bank statement first. Verifying the payment is also
@@ -186,6 +234,12 @@ export function MembershipPaymentStep({
               {formatPrice(view.amountCents, view.currency)}
             </p>
             <p className="text-xs text-[var(--text-muted)]">{view.planName} membership</p>
+            {!!view.discountCents && view.discountCents > 0 && (
+              <p className="mt-1 text-xs text-[var(--accent)]">
+                Coupon <b className="font-mono">{view.couponCode}</b> applied: {formatPrice(view.discountCents, view.currency)} off{" "}
+                <s className="text-[var(--text-muted)]">{formatPrice(view.listAmountCents ?? view.amountCents + view.discountCents, view.currency)}</s>
+              </p>
+            )}
           </div>
           <div>
             <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">Pay to</p>
@@ -200,6 +254,29 @@ export function MembershipPaymentStep({
           </div>
         </div>
       </div>
+
+      {view.paymentStatus === "unpaid" && !view.couponCode && (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label htmlFor="mem-step-coupon" className="font-medium text-[var(--text-primary)]">Have a coupon code?</label>
+          <div className="flex max-w-sm gap-2">
+            <input
+              id="mem-step-coupon"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addCoupon(); } }}
+              maxLength={40}
+              autoComplete="off"
+              placeholder="WELCOME20"
+              className="min-w-0 flex-1 rounded-[var(--radius-input,0.75rem)] border border-[var(--border-subtle)] bg-transparent px-3 py-2 font-mono"
+            />
+            <button type="button" onClick={() => void addCoupon()} disabled={couponBusy || !couponCode.trim()} className="rounded-[var(--radius-input,0.75rem)] border border-[var(--border-subtle)] px-4 py-2 font-medium disabled:opacity-50">
+              {couponBusy ? "Checking…" : "Apply"}
+            </button>
+          </div>
+          {couponError && <p role="alert" className="text-[var(--danger,#dc2626)]">{couponError}</p>}
+          <p className="text-xs text-[var(--text-muted)]">The QR above is made again for the new amount.</p>
+        </div>
+      )}
 
       <Field
         label="Your bank's reference"

@@ -286,6 +286,10 @@ export type MembershipPaymentView = {
   endDate: string | null;
   paymentClaimedAt: string | null;
   paymentVerifiedAt: string | null;
+  /** the coupon this was bought with, and what it took off */
+  couponCode?: string | null;
+  listAmountCents?: number;
+  discountCents?: number;
   payment?: { qr: string; payeeId: string; payeeName: string };
 };
 
@@ -407,6 +411,15 @@ export async function purchaseMembership(
  * it — the buyer has no session. */
 export function fetchMembershipPayment(membershipId: string): Promise<MembershipPaymentView> {
   return paymentJson(`/memberships/${membershipId}/paynow-qr`);
+}
+
+/** A coupon typed on the payment screen: the unpaid membership is re-priced (free = active at once). Throws the coupon's own reason when it is no good. */
+export function applyMembershipCoupon(membershipId: string, code: string): Promise<MembershipPaymentView> {
+  return paymentJson(`/memberships/${membershipId}/coupon`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
 }
 
 /** "I have paid" — a claim and nothing more, exactly as the enrolment flow's. */
