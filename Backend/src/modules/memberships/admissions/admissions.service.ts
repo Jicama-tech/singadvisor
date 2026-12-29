@@ -66,6 +66,20 @@ export class AdmissionsService {
     if (!trackIds.length) throw new BadRequestException('Please choose at least one track.');
     const details: Record<string, string> = {};
     for (const k of DETAIL_KEYS) { const v = String(dto.details?.[k] ?? '').trim().slice(0, 200); if (v) details[k] = v; }
+    // date of birth and class are required; under 16, a parent or guardian too
+    const dob = details.dob ?? '';
+    const born = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
+    if (!born || Number.isNaN(born.getTime()) || born.getTime() > Date.now()) throw new BadRequestException('Please enter your date of birth.');
+    if (!details.grade) throw new BadRequestException('Please enter your class.');
+    const now = new Date();
+    let age = now.getUTCFullYear() - born.getUTCFullYear();
+    if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate())) age--;
+    if (age < 16) {
+      const missing = (['parentName', 'parentEmail', 'parentPhone', 'parentRelation'] as const).filter((k) => !details[k]);
+      if (missing.length) throw new BadRequestException('Because you are under 16, please fill in all your parent or guardian details: name, email, phone and relationship.');
+      if (!/^\S+@\S+\.\S+$/.test(details.parentEmail)) throw new BadRequestException('Please enter a valid parent or guardian email.');
+      if (details.parentPhone.replace(/\D/g, '').length < 7) throw new BadRequestException('Please enter a valid parent or guardian phone number.');
+    }
     const answers = {
       why: dto.why.trim(), availability: dto.availability, restrictions: (dto.restrictions ?? '').trim(), prior: dto.prior ?? '', priorDetails: (dto.priorDetails ?? '').trim(),
       consentInterview: 'yes', consentPdpa: 'yes',

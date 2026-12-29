@@ -187,13 +187,19 @@ export default function ApplyPage() {
     e.preventDefault();
     if (!who) return;
     setError(null);
+    if (!d.dob || !ageOf(d.dob) && ageOf(d.dob) !== 0) return setError("Please enter your date of birth.");
+    if (!d.grade?.trim()) return setError("Please enter your class.");
+    if (minor) {
+      const phoneDigits = (d.parentPhone ?? "").replace(/\D/g, "");
+      if (!d.parentName?.trim() || !d.parentEmail?.trim() || !d.parentRelation || phoneDigits.length < 7) return setError("Because you are under 16, please fill in all your parent or guardian details: name, email, phone and relationship.");
+    }
     if (!picked.length) return setError("Please choose at least one track.");
     if (!availability) return setError("Please tell us your availability.");
     if (!cI || !cP) return setError("Please tick both agreements.");
     setBusy(true);
     try {
       const s = await post<Status>("/admissions/apply", {
-        ...who, name, phone, details: d, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP,
+        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP,
       });
       setStatus(s); setReapply(false);
     } catch (err) {
@@ -202,6 +208,11 @@ export default function ApplyPage() {
   }
 
   const showForm = who && status !== undefined && (status === null || (status.stage === "declined" && reapply));
+  // under 16 (worked out from the date of birth): the parent or guardian details are required
+  const ageOf = (dob?: string) => { if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return null; const b = new Date(`${dob}T00:00:00`); if (Number.isNaN(b.getTime())) return null; const n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
+  const age = ageOf(d.dob);
+  const minor = age !== null && age >= 0 && age < 16;
+  const today = new Date().toISOString().slice(0, 10);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
   // Where the applicant is on the progress line: filling the form is step 1; a declined application sits at "In review".
   const stepAt = !status || showForm ? 0 : status.stage === "declined" ? 1 : Math.max(1, STEPS.findIndex((x) => x.key === status.stage));
@@ -277,20 +288,20 @@ export default function ApplyPage() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
                   <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
-                  <Field label="Date of birth" htmlFor="ap-dob"><Input id="ap-dob" type="date" onChange={set("dob")} /></Field>
-                  <Field label="Grade / year" htmlFor="ap-grade"><Input id="ap-grade" onChange={set("grade")} /></Field>
+                  <Field label="Date of birth" htmlFor="ap-dob" required><Input id="ap-dob" type="date" required max={today} min="1920-01-01" onChange={set("dob")} /></Field>
+                  <Field label="Class" htmlFor="ap-grade" required><Input id="ap-grade" required placeholder="e.g. Secondary 3" onChange={set("grade")} /></Field>
                   <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
                   <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
                 </div>
               </Block>
 
-              <Block title="Parent / guardian" hint="Only if you are under 18.">
+              <Block title="Parent / guardian" hint={minor ? "Required, because you are under 16." : "Required if you are under 16. Enter your date of birth above first."}>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Name" htmlFor="ap-pn"><Input id="ap-pn" onChange={set("parentName")} /></Field>
-                  <Field label="Email" htmlFor="ap-pe"><Input id="ap-pe" type="email" onChange={set("parentEmail")} /></Field>
-                  <Field label="Phone" htmlFor="ap-pp"><Input id="ap-pp" onChange={set("parentPhone")} /></Field>
-                  <Field label="Relationship" htmlFor="ap-pr">
-                    <Select id="ap-pr" onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
+                  <Field label="Name" htmlFor="ap-pn" required={minor}><Input id="ap-pn" required={minor} onChange={set("parentName")} /></Field>
+                  <Field label="Email" htmlFor="ap-pe" required={minor}><Input id="ap-pe" type="email" required={minor} onChange={set("parentEmail")} /></Field>
+                  <PhoneField name="parentPhone" label="Phone" required={minor} value={d.parentPhone ?? ""} onChange={(v) => setD((x) => ({ ...x, parentPhone: v }))} />
+                  <Field label="Relationship" htmlFor="ap-pr" required={minor}>
+                    <Select id="ap-pr" required={minor} onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
                   </Field>
                 </div>
               </Block>
