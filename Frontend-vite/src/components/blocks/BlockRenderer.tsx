@@ -319,12 +319,12 @@ const ABOVE: Record<string, string> = { section: "pt-16 md:pt-24", group: "pt-10
 const BELOW: Record<string, string> = { section: "pb-16 md:pb-24", tight: "pb-2" };
 
 /** Every block sits in this shell: an optional name to link to, an optional tint, and the chosen space above and below. */
-function Shell({ p, children }: { p: P; children: ReactNode }) {
+function Shell({ p, id: blockId, children }: { p: P; id?: string; children: ReactNode }) {
   const above = ABOVE[str(p.above)] ?? "pt-10 md:pt-14";
   const below = BELOW[str(p.below)] ?? "pb-10 md:pb-14";
   const id = /^[A-Za-z0-9_-]+$/.test(str(p.anchor)) ? str(p.anchor) : undefined;
   return (
-    <section id={id} className={`scroll-mt-28 ${str(p.tone) === "sunken" ? "surface-sunken" : ""}`}>
+    <section id={id} data-block={blockId} className={`scroll-mt-28 ${str(p.tone) === "sunken" ? "surface-sunken" : ""}`}>
       <div className={`container-page ${above} ${below}`}>{children}</div>
     </section>
   );
@@ -344,10 +344,10 @@ export function BlockRenderer({ blocks, builtin, parts }: { blocks: Block[]; bui
             if (!part) return <div key={b.id}>{builtin}</div>;
             const def = parts?.find((x) => x.id === part);
             if (!def) return null;
-            if (p.bare && def.bare) return <Shell key={b.id} p={p}>{def.bare}</Shell>;
-            return <div key={b.id}>{def.node}</div>;
+            if (p.bare && def.bare) return <Shell key={b.id} id={b.id} p={p}>{def.bare}</Shell>;
+            return <div key={b.id} data-block={b.id}>{def.node}</div>;
           }
-          case "hero": return <Hero key={b.id} p={p} />;
+          case "hero": return <div key={b.id} data-block={b.id}><Hero p={p} /></div>;
           case "anchorNav": return <AnchorNav key={b.id} p={p} />;
           case "spacer": return <div key={b.id} className={SPACE[str(p.size, "medium")] ?? "h-12"} aria-hidden="true" />;
           default: break;
@@ -373,7 +373,7 @@ export function BlockRenderer({ blocks, builtin, parts }: { blocks: Block[]; bui
             break;
           default: return null;
         }
-        return <Shell key={b.id} p={p}>{inner}</Shell>;
+        return <Shell key={b.id} id={b.id} p={p}>{inner}</Shell>;
       })}
     </>
   );

@@ -2,6 +2,7 @@ import { createContext, Fragment, useContext, useEffect, useState, type ReactNod
 import type { PagePart } from "@/lib/page-parts";
 import { PageSurface } from "@/components/blocks/PageSurface";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
+import { usePreviewDraft } from "@/lib/page-preview";
 import { fetchSitePage, type PageHeader, type SitePageData } from "@/lib/pages-client";
 
 const HeaderContext = createContext<PageHeader | null>(null);
@@ -14,7 +15,10 @@ export const usePageHeaderOverride = () => useContext(HeaderContext);
  * the admin has added come before, after or instead of it. A page nobody has edited renders exactly as it ships.
  */
 export function EditablePage({ slug, head, parts, children }: { slug: string; /** the page's title and description for search engines: always shown */ head?: ReactNode; /** the page's own content as named sections (or pass it as children) */ parts?: PagePart[]; children?: ReactNode }) {
-  const [page, setPage] = useState<SitePageData | null | undefined>(undefined);
+  const [saved, setPage] = useState<SitePageData | null | undefined>(undefined);
+  // inside the admin's preview pane the unsaved draft is shown instead of what is saved
+  const draft = usePreviewDraft(slug);
+  const page = draft ? { ...(saved ?? { slug, title: slug, custom: false }), header: draft.header, blocks: draft.blocks } as SitePageData : saved;
 
   useEffect(() => {
     let off = false;

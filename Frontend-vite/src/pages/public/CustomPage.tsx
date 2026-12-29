@@ -4,11 +4,14 @@ import MarketingShell from "@/components/site/MarketingShell";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { EmptyState, PageHero } from "@/components/ui/Section";
 import { fetchSitePage, type SitePageData } from "@/lib/pages-client";
+import { usePreviewDraft } from "@/lib/page-preview";
 
 /** A page the admin made (served at /p/<address>): just a title and its blocks. */
 export default function CustomPage() {
   const { slug = "" } = useParams();
-  const [page, setPage] = useState<SitePageData | null | undefined>(undefined);
+  const [saved, setPage] = useState<SitePageData | null | undefined>(undefined);
+  const draft = usePreviewDraft(slug);
+  const page = draft && saved ? { ...saved, header: draft.header, blocks: draft.blocks } : saved;
 
   useEffect(() => {
     setPage(undefined);

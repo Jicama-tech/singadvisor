@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { BLOCK_DEFS, BUILTIN_LABEL, LAYOUT_FIELDS, newBlock, str, type Block, type BlockType } from "@/lib/blocks";
 import { TEMPLATE_PAGES, templateBlocks } from "@/lib/page-templates";
 import { PAGE_BANNERS, PART_LABELS } from "@/lib/page-parts";
+import { PagePreview } from "@/components/admin/pages/PagePreview";
 import { deleteSitePage, getSitePageAdmin, saveSitePage, type PageHeader } from "@/lib/pages-client";
 
 const inputCls = "w-full rounded-xl border border-[var(--border-strong)] bg-transparent px-3 py-2 text-sm";
@@ -95,7 +96,8 @@ export default function PageEditor() {
   if (state === "missing") return <p className="text-sm">That page was not found. <Link to="/admin/pages" className="text-[var(--accent)] underline">Back to pages</Link></p>;
 
   return (
-    <div className="max-w-4xl">
+    <div className="xl:grid xl:grid-cols-[minmax(0,640px)_minmax(0,1fr)] xl:items-start xl:gap-6">
+    <div className="min-w-0 max-w-4xl xl:max-w-none">
       <p className="mb-2 text-sm"><Link to="/admin/pages" className="text-[var(--accent)] hover:underline">← All pages</Link></p>
       <PageHeading
         title={custom ? title || "New page" : title}
@@ -232,6 +234,10 @@ export default function PageEditor() {
         <Button type="button" onClick={save} disabled={saving || !dirty}>{saving ? "Saving…" : "Save changes"}</Button>
         {custom && <button type="button" onClick={remove} className="text-sm text-red-600 hover:underline">Delete this page</button>}
       </div>
+    </div>
+    <aside className="hidden xl:sticky xl:top-4 xl:block xl:h-[calc(100vh-2rem)]" aria-label="Live preview">
+      <PagePreview slug={slug} path={publicPath(slug, custom)} header={header} blocks={blocks} focusId={open} />
+    </aside>
     </div>
   );
 }
