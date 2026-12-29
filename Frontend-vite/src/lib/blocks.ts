@@ -187,8 +187,9 @@ export const BLOCK_DEFS: Record<Exclude<BlockType, "builtin">, BlockDef> = {
       { key: "count", label: "How many to show", kind: "number", min: 2, max: 20 },
       { key: "viewAllLabel", label: "\"See all\" label", kind: "text", hint: "Leave blank to hide the link." },
       { key: "viewAllHref", label: "\"See all\" link", kind: "link", hint: "Blank uses the page for what the carousel shows." },
+      { key: "autoplay", label: "Moves by itself", kind: "select", options: [["on", "Yes: slides from right to left on its own"], ["off", "No: visitors use the arrows"]], hint: "It pauses while someone points at it or touches it, and stays still for visitors who have asked their device for less motion." },
     ],
-    defaults: { source: "events", eyebrow: "", title: "Upcoming events", description: "", count: 8, viewAllLabel: "See all", viewAllHref: "" },
+    defaults: { source: "events", eyebrow: "", title: "Upcoming events", description: "", count: 8, viewAllLabel: "See all", viewAllHref: "", autoplay: "on" },
   },
   table: {
     label: "Table",

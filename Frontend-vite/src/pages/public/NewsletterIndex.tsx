@@ -45,7 +45,10 @@ export default function NewsletterIndex() {
 
   return (
     <MarketingShell>
-      <EditablePage slug="newsletter">
+      <EditablePage
+        slug="newsletter"
+        head={
+          <>
       <Helmet>
         <title>Newsletter — SingAdvisor</title>
         <meta
@@ -53,13 +56,21 @@ export default function NewsletterIndex() {
           content="Short, regular notes from the SingAdvisor team — what we're seeing, building and learning."
         />
       </Helmet>
-
+          </>
+        }
+        parts={[
+          { id: "hero", label: "Top banner (the title and intro at the top)", node: (
+            <>
       <PageHero
         art="newsletter"
         eyebrow="Newsletter"
         title="Notes worth a few minutes"
         description="Short issues we send out as we learn things worth sharing — no fluff, just what's useful."
       />
+            </>
+          ) },
+          { id: "list", label: "Newsletter issues (live)", node: (
+            <>
 
       <div className="container-page py-12 md:py-16">
         {items.length === 0 ? (
@@ -122,7 +133,10 @@ export default function NewsletterIndex() {
           </div>
         )}
       </div>
-      </EditablePage>
+            </>
+          ) },
+        ]}
+      />
     </MarketingShell>
   );
 }

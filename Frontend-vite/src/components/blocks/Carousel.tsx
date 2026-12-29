@@ -79,8 +79,8 @@ async function load(source: string, count: number): Promise<Item[]> {
 }
 
 /** A sliding row of cards from one of the site's own collections. Hides itself when there is nothing to show. */
-export function Carousel({ source, count, eyebrow, title, description, viewAllLabel, viewAllHref }: {
-  source: string; count: number; eyebrow: string; title: string; description: string; viewAllLabel: string; viewAllHref: string;
+export function Carousel({ source, count, eyebrow, title, description, viewAllLabel, viewAllHref, autoplay = true }: {
+  autoplay?: boolean; source: string; count: number; eyebrow: string; title: string; description: string; viewAllLabel: string; viewAllHref: string;
 }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const track = useRef<HTMLUListElement>(null);
@@ -92,7 +92,27 @@ export function Carousel({ source, count, eyebrow, title, description, viewAllLa
     return () => { off = true; };
   }, [source, count]);
 
+  // Moves by itself, right to left: one card at a time, and back to the first card after the last. Pauses while the visitor points at it,
+  // touches it or has a card focused, while the tab is hidden, and never moves for people who asked their device for less motion.
+  const paused = useRef(false);
+  const count_ = items?.length ?? 0;
+  useEffect(() => {
+    if (!autoplay || count_ < 2) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      const el = track.current;
+      if (!el || paused.current || document.hidden) return;
+      if (el.scrollWidth <= el.clientWidth + 4) return; // everything already fits: nothing to move
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 6;
+      const card = el.querySelector("li")?.getBoundingClientRect().width ?? 280;
+      if (atEnd) el.scrollTo({ left: 0, behavior: "smooth" });
+      else el.scrollBy({ left: card + 16, behavior: "smooth" });
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, [autoplay, count_]);
+
   if (items && items.length === 0) return null;
+  const hold = (v: boolean) => () => { paused.current = v; };
   const slide = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * Math.max(track.current.clientWidth * 0.8, 280), behavior: "smooth" });
   const all = viewAllHref || CAROUSEL_SOURCES.find(([v]) => v === source)?.[2] || "";
 
@@ -114,7 +134,7 @@ export function Carousel({ source, count, eyebrow, title, description, viewAllLa
         {items === null ? (
           <div className="h-56 animate-pulse rounded-[var(--radius-card)] bg-[var(--surface-sunken)]" />
         ) : (
-          <ul ref={track} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+          <ul ref={track} onMouseEnter={hold(true)} onMouseLeave={hold(false)} onFocus={hold(true)} onBlur={hold(false)} onTouchStart={hold(true)} onTouchEnd={() => window.setTimeout(hold(false), 4000)} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:mx-0 sm:px-0">
             {items.map((it) => (
               <li key={it.key} className="w-[17rem] shrink-0 snap-start sm:w-[19rem]">
                 <SmartLink href={it.href} className="surface-raised flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-soft)] transition hover:-translate-y-1 hover:border-[var(--accent)]/40">

@@ -113,7 +113,10 @@ export default function BlogIndex() {
 
   return (
     <MarketingShell>
-      <EditablePage slug="blog">
+      <EditablePage
+        slug="blog"
+        head={
+          <>
       <Helmet>
         <title>Blog — SingAdvisor</title>
         <meta
@@ -121,13 +124,21 @@ export default function BlogIndex() {
           content="Notes on learning design, consultancy, events and hiring from the SingAdvisor team in Singapore."
         />
       </Helmet>
-
+          </>
+        }
+        parts={[
+          { id: "hero", label: "Top banner (the title and intro at the top)", node: (
+            <>
       <PageHero
         art="blog"
         eyebrow="Blog"
         title="What we've learned doing the work"
         description="Notes from our facilitators and consultants — what worked, what didn't, and the things we changed our minds about."
       />
+            </>
+          ) },
+          { id: "list", label: "Articles with search and filters (live)", node: (
+            <>
 
       <div className="container-page py-12 md:py-16">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -210,7 +221,10 @@ export default function BlogIndex() {
           </>
         )}
       </div>
-      </EditablePage>
+            </>
+          ) },
+        ]}
+      />
     </MarketingShell>
   );
 }

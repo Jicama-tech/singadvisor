@@ -6,12 +6,16 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { BLOCK_DEFS, BUILTIN_LABEL, LAYOUT_FIELDS, newBlock, str, type Block, type BlockType } from "@/lib/blocks";
 import { TEMPLATE_PAGES, templateBlocks } from "@/lib/page-templates";
+import { PAGE_BANNERS, PART_LABELS } from "@/lib/page-parts";
 import { deleteSitePage, getSitePageAdmin, saveSitePage, type PageHeader } from "@/lib/pages-client";
 
 const inputCls = "w-full rounded-xl border border-[var(--border-strong)] bg-transparent px-3 py-2 text-sm";
-const labelOf = (b: Block) => (b.type === "builtin" ? BUILTIN_LABEL : BLOCK_DEFS[b.type].label);
+/** A block that stands for the whole page (no named section). */
+const isWhole = (b: Block) => b.type === "builtin" && !str(b.props.part);
+const partLabel = (slug: string, b: Block) => PART_LABELS[slug]?.[str(b.props.part)] ?? "A section of the page";
+const labelOf = (b: Block, slug: string) => (b.type === "builtin" ? (str(b.props.part) ? partLabel(slug, b) : BUILTIN_LABEL) : BLOCK_DEFS[b.type].label);
 const firstItem = (b: Block) => { const l = b.props.items; return Array.isArray(l) && l[0] && typeof l[0] === "object" ? str((l[0] as Record<string, unknown>).title) || str((l[0] as Record<string, unknown>).label) || str((l[0] as Record<string, unknown>).value) : ""; };
-const summaryOf = (b: Block) => (b.type === "builtin" ? "The page as it is built into the site" : str(b.props.title) || str(b.props.eyebrow) || str(b.props.caption) || str(b.props.name) || firstItem(b) || str(b.props.body).replace(/\s+/g, " ").slice(0, 70) || str(b.props.head) || str(b.props.source) || "");
+const summaryOf = (b: Block) => (b.type === "builtin" ? (str(b.props.part) ? "Built into the site: move it, hide it, or put your own blocks around it" : "The page as it is built into the site") : str(b.props.title) || str(b.props.eyebrow) || str(b.props.caption) || str(b.props.name) || firstItem(b) || str(b.props.body).replace(/\s+/g, " ").slice(0, 70) || str(b.props.head) || str(b.props.source) || "");
 
 /** The address a page lives at on the public site. */
 const publicPath = (slug: string, custom: boolean) => (custom ? `/p/${slug}` : slug === "home" ? "/" : `/${slug}`);
@@ -60,7 +64,7 @@ export default function PageEditor() {
     setSaving(true); setMsg(null);
     try {
       // A page left as only its own content is stored as "no blocks", so it keeps following the site's own updates.
-      const onlyBuiltin = blocks.length === 1 && blocks[0].type === "builtin" && blocks[0].visible;
+      const onlyBuiltin = blocks.length === 1 && isWhole(blocks[0]) && blocks[0].visible;
       const saved = await saveSitePage(slug, { ...(custom ? { title } : {}), header, blocks: onlyBuiltin ? [] : blocks });
       setBlocks(saved.blocks.length ? saved.blocks : saved.custom ? [] : [newBlock("builtin")]);
       setDirty(false); setMsg({ ok: true, text: "Saved. The page is updated." });
@@ -106,7 +110,7 @@ export default function PageEditor() {
       {msg && <p role="status" className={`mb-4 rounded-xl px-4 py-2.5 text-sm ${msg.ok ? "bg-emerald-500/10 text-emerald-700" : "bg-red-500/10 text-red-700"}`}>{msg.text}</p>}
 
       {!custom && TEMPLATE_PAGES[slug] && (() => {
-        const asBlocks = !blocks.some((b) => b.type === "builtin");
+        const asBlocks = !blocks.some(isWhole);
         return (
           <Panel className="mb-5 flex flex-wrap items-center justify-between gap-3 border-[var(--accent)]/40 p-5">
             <div className="max-w-xl">
@@ -137,14 +141,14 @@ export default function PageEditor() {
         </Panel>
       )}
 
-      {!custom && (
+      {!custom && slug !== "home" && (
         <Panel className="mb-5 p-5">
           <h2 className="text-base font-semibold">Top banner wording</h2>
           <p className="mb-3 mt-1 text-xs text-[var(--text-muted)]">Change the small heading, title and intro line at the top of this page. Leave a box empty to keep the original wording.</p>
           <div className="space-y-3">
             {(["eyebrow", "title", "description"] as const).map((k) => (
               <label key={k} className="block"><span className="mb-1 block text-sm font-medium">{{ eyebrow: "Small heading", title: "Title", description: "Intro line" }[k]}</span>
-                {k === "description" ? <textarea rows={3} value={header[k]} onChange={(e) => { setHeader({ ...header, [k]: e.target.value }); setDirty(true); }} className={inputCls} /> : <input value={header[k]} onChange={(e) => { setHeader({ ...header, [k]: e.target.value }); setDirty(true); }} className={inputCls} />}</label>
+                {k === "description" ? <textarea rows={3} value={header[k]} placeholder={PAGE_BANNERS[slug]?.[k]} onChange={(e) => { setHeader({ ...header, [k]: e.target.value }); setDirty(true); }} className={inputCls} /> : <input value={header[k]} placeholder={PAGE_BANNERS[slug]?.[k]} onChange={(e) => { setHeader({ ...header, [k]: e.target.value }); setDirty(true); }} className={inputCls} />}</label>
             ))}
           </div>
         </Panel>
@@ -162,7 +166,7 @@ export default function PageEditor() {
                   <button type="button" onClick={() => setOpen(isOpen ? null : b.id)} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" disabled={!def}>
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--accent)]/10 text-sm font-semibold text-[var(--accent)]">{i + 1}</span>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium">{labelOf(b)}{!b.visible && " (hidden)"}</span>
+                      <span className="block truncate font-medium">{labelOf(b, slug)}{!b.visible && " (hidden)"}</span>
                       <span className="block truncate text-xs text-[var(--text-muted)]">{summaryOf(b)}</span>
                     </span>
                   </button>
@@ -212,6 +216,9 @@ export default function PageEditor() {
                     <span className="block text-xs text-[var(--text-muted)]">{BLOCK_DEFS[t].hint}</span>
                   </button>
                 </li>
+              ))}
+              {!custom && Object.entries(PART_LABELS[slug] ?? {}).filter(([id]) => !blocks.some((b) => b.type === "builtin" && (str(b.props.part) === id || isWhole(b)))).map(([id, label]) => (
+                <li key={id}><button type="button" onClick={() => { edit((x) => [...x, { ...newBlock("builtin"), props: { part: id } }]); setAdding(false); }} className="w-full rounded-xl border border-[var(--border-subtle)] p-3 text-left hover:border-[var(--accent)]"><span className="block font-medium">{label}</span><span className="block text-xs text-[var(--text-muted)]">A section that comes with the page. Put it back where you want it.</span></button></li>
               ))}
               {!custom && !blocks.some((b) => b.type === "builtin") && (
                 <li><button type="button" onClick={() => { edit((x) => [...x, newBlock("builtin")]); setAdding(false); }} className="w-full rounded-xl border border-[var(--border-subtle)] p-3 text-left hover:border-[var(--accent)]"><span className="block font-medium">{BUILTIN_LABEL}</span><span className="block text-xs text-[var(--text-muted)]">Put the page's original content back.</span></button></li>

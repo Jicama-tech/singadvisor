@@ -88,7 +88,10 @@ export default function EventsIndex() {
 
   return (
     <MarketingShell>
-      <EditablePage slug="events">
+      <EditablePage
+        slug="events"
+        head={
+          <>
       <Helmet>
         <title>Events — SingAdvisor</title>
         <meta
@@ -96,13 +99,21 @@ export default function EventsIndex() {
           content="Masterclasses, bootcamps and community evenings hosted by SingAdvisor across Singapore."
         />
       </Helmet>
-
+          </>
+        }
+        parts={[
+          { id: "hero", label: "Top banner (the title and intro at the top)", node: (
+            <>
       <PageHero
         art="events"
         eyebrow="Events"
         title="Show up, learn something, meet someone"
         description="Half-day masterclasses, full-day bootcamps and evening gatherings. Most are free; the paid ones are priced to cover the room and the food."
       />
+            </>
+          ) },
+          { id: "list", label: "Events list with filters (live)", node: (
+            <>
 
       <div className="container-page py-12 md:py-16">
         <nav
@@ -145,7 +156,10 @@ export default function EventsIndex() {
           </div>
         )}
       </div>
-      </EditablePage>
+            </>
+          ) },
+        ]}
+      />
     </MarketingShell>
   );
 }

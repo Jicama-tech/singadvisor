@@ -72,33 +72,8 @@ export default function ConsultancyIndex() {
     );
   }
 
-  return (
-    <MarketingShell>
-      <EditablePage slug="consultancy">
-      <Helmet>
-        <title>Consultancy — SingAdvisor</title>
-        <meta
-          name="description"
-          content="Learning strategy, leadership pipeline design, team effectiveness diagnostics and workplace wellbeing consultancy for organisations in Singapore."
-        />
-      </Helmet>
-
-      <PageHero
-        art="consultancy"
-        eyebrow="Consultancy"
-        title="When training alone won't fix it"
-        description="Sometimes the gap is not skills — it is structure, incentives or trust. We diagnose what is actually happening, build the fix with your team, and hand it over so it does not depend on us."
-      />
-
-      {/* ---- Services ---------------------------------------------------- */}
-      <Section id="services">
-        <SectionHeader
-          eyebrow="Services"
-          title="Four ways we engage"
-          description="Each starts with a diagnostic and ends with your team owning the outcome."
-        />
-
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
+  const serviceGrid = (top: string) => (
+        <div className={`${top} grid gap-6 md:grid-cols-2`}>
           {services.map((service) => {
             // The Backend returns deliverables as a real array — no JSON parsing.
             const deliverables = service.deliverables;
@@ -155,9 +130,55 @@ export default function ConsultancyIndex() {
             );
           })}
         </div>
-      </Section>
+  );
 
-      {/* ---- Process ----------------------------------------------------- */}
+  const enquiryForm = (
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-raised p-6 shadow-[var(--shadow-soft)] md:p-8">
+            <EnquiryForm services={services.map((s) => ({ id: s._id, title: s.title }))} />
+          </div>
+  );
+
+  return (
+    <MarketingShell>
+      <EditablePage
+        slug="consultancy"
+        head={
+          <>
+      <Helmet>
+        <title>Consultancy — SingAdvisor</title>
+        <meta
+          name="description"
+          content="Learning strategy, leadership pipeline design, team effectiveness diagnostics and workplace wellbeing consultancy for organisations in Singapore."
+        />
+      </Helmet>
+          </>
+        }
+        parts={[
+          { id: "hero", label: "Top banner (the title and intro at the top)", node: (
+            <>
+      <PageHero
+        art="consultancy"
+        eyebrow="Consultancy"
+        title="When training alone won't fix it"
+        description="Sometimes the gap is not skills — it is structure, incentives or trust. We diagnose what is actually happening, build the fix with your team, and hand it over so it does not depend on us."
+      />
+            </>
+          ) },
+          { id: "services", label: "Services (live)", bare: serviceGrid("mt-0"), node: (
+            <>
+      <Section id="services">
+        <SectionHeader
+          eyebrow="Services"
+          title="Four ways we engage"
+          description="Each starts with a diagnostic and ends with your team owning the outcome."
+        />
+
+        {serviceGrid("mt-12")}
+      </Section>
+            </>
+          ) },
+          { id: "process", label: "\"How we work\" section", node: (
+            <>
       <Section tone="sunken">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
           <div>
@@ -197,8 +218,10 @@ export default function ConsultancyIndex() {
           </ol>
         </div>
       </Section>
-
-      {/* ---- Enquiry ----------------------------------------------------- */}
+            </>
+          ) },
+          { id: "enquiry", label: "Enquiry form (live)", bare: enquiryForm, node: (
+            <>
       <Section id="enquire">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
           <div>
@@ -223,12 +246,13 @@ export default function ConsultancyIndex() {
             </ul>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] surface-raised p-6 shadow-[var(--shadow-soft)] md:p-8">
-            <EnquiryForm services={services.map((s) => ({ id: s._id, title: s.title }))} />
-          </div>
+          {enquiryForm}
         </div>
       </Section>
-      </EditablePage>
+            </>
+          ) },
+        ]}
+      />
     </MarketingShell>
   );
 }

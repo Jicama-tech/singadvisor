@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from "react";
+import type { PagePart } from "@/lib/page-parts";
 import { PageSurface } from "@/components/blocks/PageSurface";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { fetchSitePage, type PageHeader, type SitePageData } from "@/lib/pages-client";
@@ -12,7 +13,7 @@ export const usePageHeaderOverride = () => useContext(HeaderContext);
  * Wraps a public page so the admin can change it: the page's own content is the "builtin" block, and any others
  * the admin has added come before, after or instead of it. A page nobody has edited renders exactly as it ships.
  */
-export function EditablePage({ slug, children }: { slug: string; children: ReactNode }) {
+export function EditablePage({ slug, head, parts, children }: { slug: string; /** the page's title and description for search engines: always shown */ head?: ReactNode; /** the page's own content as named sections (or pass it as children) */ parts?: PagePart[]; children?: ReactNode }) {
   const [page, setPage] = useState<SitePageData | null | undefined>(undefined);
 
   useEffect(() => {
@@ -26,12 +27,13 @@ export function EditablePage({ slug, children }: { slug: string; children: React
   const surface = (inner: ReactNode) => (
     <PageSurface slug={slug} texts={page?.texts ?? []} images={page?.images ?? []}>{inner}</PageSurface>
   );
+  const whole = parts ? parts.map((p) => <Fragment key={p.id}>{p.node}</Fragment>) : children;
   if (!page || page.blocks.length === 0) {
-    return <HeaderContext.Provider value={page?.header ?? null}>{surface(children)}</HeaderContext.Provider>;
+    return <HeaderContext.Provider value={page?.header ?? null}>{surface(<>{head}{whole}</>)}</HeaderContext.Provider>;
   }
   return (
     <HeaderContext.Provider value={page.header}>
-      {surface(<BlockRenderer blocks={page.blocks} builtin={children} />)}
+      {surface(<>{head}<BlockRenderer blocks={page.blocks} builtin={whole} parts={parts} /></>)}
     </HeaderContext.Provider>
   );
 }

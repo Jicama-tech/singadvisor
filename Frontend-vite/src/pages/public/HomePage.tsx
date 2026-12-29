@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EditablePage } from "@/components/blocks/EditablePage";
 import { Helmet } from "react-helmet-async";
 import MarketingShell from "@/components/site/MarketingShell";
@@ -45,6 +45,12 @@ type HomeData = {
   trainingCount: number;
   slides: Slide[];
   home: HomeConfig;
+};
+
+/** What each homepage section is called when the page is split into blocks. */
+const HOME_SECTION_LABEL: Record<string, string> = {
+  hero: "Top banner (hero)", stats: "Numbers", pillars: "Pillars", trainings: "Trainings (live)", events: "Events (live)", consultancy: "Consultancy",
+  careers: "Careers (live)", blog: "Blog (live)", offerings: "Everything in one place", cta: "Closing call to action",
 };
 
 export default function HomePage() {
@@ -193,20 +199,21 @@ export default function HomePage() {
 
   return (
     <MarketingShell>
-      <EditablePage slug="home">
-      <Helmet>
-        <title>SingAdvisor — Training, events, consultancy and careers</title>
-        <meta
-          name="description"
-          content="SingAdvisor runs trainings, events and consultancy engagements in Singapore for students, corporate teams and professionals — and is hiring."
-        />
-      </Helmet>
-      {order.map((key) => (
-        <Fragment key={key}>
-          {sectionNodes[key]}
-        </Fragment>
-      ))}
-      </EditablePage>
+      <EditablePage
+        slug="home"
+        head={
+          <Helmet>
+            <title>SingAdvisor — Training, events, consultancy and careers</title>
+            <meta
+              name="description"
+              content="SingAdvisor runs trainings, events and consultancy engagements in Singapore for students, corporate teams and professionals — and is hiring."
+            />
+          </Helmet>
+        }
+        parts={order
+          .filter((key) => sectionNodes[key])
+          .map((key) => ({ id: key, label: HOME_SECTION_LABEL[key] ?? key, node: sectionNodes[key] }))}
+      />
     </MarketingShell>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { PagePart } from "@/lib/page-parts";
 import { AppImage as Image } from "@/components/ui/AppImage";
 import { Carousel } from "@/components/blocks/Carousel";
 import { SmartLink, buttonClass } from "@/components/blocks/SmartLink";
@@ -330,14 +331,22 @@ function Shell({ p, children }: { p: P; children: ReactNode }) {
 }
 
 /** Renders a page's blocks in order. `builtin` is the page's own content, shown where the "builtin" block sits. */
-export function BlockRenderer({ blocks, builtin }: { blocks: Block[]; builtin?: ReactNode }) {
+export function BlockRenderer({ blocks, builtin, parts }: { blocks: Block[]; builtin?: ReactNode; parts?: PagePart[] }) {
   let imageTextIndex = 0;
   return (
     <>
       {blocks.map((b) => {
         const p = b.props as P;
         switch (b.type) {
-          case "builtin": return <div key={b.id}>{builtin}</div>;
+          case "builtin": {
+            // one named section of the page's own content, or (with no name) all of it
+            const part = str(p.part);
+            if (!part) return <div key={b.id}>{builtin}</div>;
+            const def = parts?.find((x) => x.id === part);
+            if (!def) return null;
+            if (p.bare && def.bare) return <Shell key={b.id} p={p}>{def.bare}</Shell>;
+            return <div key={b.id}>{def.node}</div>;
+          }
           case "hero": return <Hero key={b.id} p={p} />;
           case "anchorNav": return <AnchorNav key={b.id} p={p} />;
           case "spacer": return <div key={b.id} className={SPACE[str(p.size, "medium")] ?? "h-12"} aria-hidden="true" />;
@@ -360,7 +369,7 @@ export function BlockRenderer({ blocks, builtin }: { blocks: Block[]; builtin?: 
           case "contact": inner = <Contact p={p} />; break;
           case "team": inner = <TeamBlock eyebrow={str(p.eyebrow)} title={str(p.title)} />; break;
           case "carousel":
-            inner = <Carousel source={str(p.source, "events")} count={Number(p.count) || 8} eyebrow={str(p.eyebrow)} title={str(p.title)} description={str(p.description)} viewAllLabel={str(p.viewAllLabel)} viewAllHref={str(p.viewAllHref)} />;
+            inner = <Carousel autoplay={p.autoplay !== "off"} source={str(p.source, "events")} count={Number(p.count) || 8} eyebrow={str(p.eyebrow)} title={str(p.title)} description={str(p.description)} viewAllLabel={str(p.viewAllLabel)} viewAllHref={str(p.viewAllHref)} />;
             break;
           default: return null;
         }

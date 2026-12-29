@@ -95,33 +95,8 @@ export default function CareersIndex() {
     ? department
     : undefined;
 
-  return (
-    <MarketingShell>
-      <EditablePage slug="careers">
-      <Helmet>
-        <title>Careers — SingAdvisor</title>
-        <meta
-          name="description"
-          content="Open roles at SingAdvisor — facilitators, learning designers, partnerships and operations. Based in Singapore, hybrid and remote options available."
-        />
-      </Helmet>
-
-      <PageHero
-        art="careers"
-        eyebrow="Careers"
-        title="Help us make learning that actually lands"
-        description="We're a small team in Singapore with more demand than capacity. If you care about whether the training worked — not just whether it was well received — we should talk."
-      />
-
-      {/* ---- Openings ---------------------------------------------------- */}
-      <Section id="openings">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeader
-            eyebrow="Open roles"
-            title={`${total} position${total === 1 ? "" : "s"} open`}
-            description="Don't see your role? Write to us anyway — we hire when we meet the right person."
-          />
-        </div>
+  const openingsBody = (
+    <>
 
         {departments.length > 1 && (
           <nav aria-label="Filter by department" className="mt-8 flex flex-wrap gap-2">
@@ -228,9 +203,51 @@ export default function CareersIndex() {
             })}
           </ul>
         )}
-      </Section>
+    </>
+  );
 
-      {/* ---- Why us ------------------------------------------------------ */}
+  return (
+    <MarketingShell>
+      <EditablePage
+        slug="careers"
+        head={
+          <>
+      <Helmet>
+        <title>Careers — SingAdvisor</title>
+        <meta
+          name="description"
+          content="Open roles at SingAdvisor — facilitators, learning designers, partnerships and operations. Based in Singapore, hybrid and remote options available."
+        />
+      </Helmet>
+          </>
+        }
+        parts={[
+          { id: "hero", label: "Top banner (the title and intro at the top)", node: (
+            <>
+      <PageHero
+        art="careers"
+        eyebrow="Careers"
+        title="Help us make learning that actually lands"
+        description="We're a small team in Singapore with more demand than capacity. If you care about whether the training worked — not just whether it was well received — we should talk."
+      />
+            </>
+          ) },
+          { id: "openings", label: "Open roles with filters (live)", bare: openingsBody, node: (
+            <>
+      <Section id="openings">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <SectionHeader
+            eyebrow="Open roles"
+            title={`${total} position${total === 1 ? "" : "s"} open`}
+            description="Don't see your role? Write to us anyway — we hire when we meet the right person."
+          />
+        </div>
+        {openingsBody}
+      </Section>
+            </>
+          ) },
+          { id: "values", label: "\"What you're signing up for\" section", node: (
+            <>
       <Section tone="sunken">
         <SectionHeader
           eyebrow="Working here"
@@ -256,7 +273,10 @@ export default function CareersIndex() {
           ))}
         </div>
       </Section>
-      </EditablePage>
+            </>
+          ) },
+        ]}
+      />
     </MarketingShell>
   );
 }
