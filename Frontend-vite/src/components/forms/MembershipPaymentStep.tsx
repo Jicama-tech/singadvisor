@@ -29,8 +29,11 @@ import { formatPrice } from "@/lib/utils";
  */
 export function MembershipPaymentStep({
   payment,
+  onActive,
 }: {
   payment: MembershipPaymentHandle;
+  /** called once the membership is running (paid in full, or free through a coupon), so the page around can move on */
+  onActive?: () => void;
 }) {
   const [view, setView] = useState<MembershipPaymentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +58,12 @@ export function MembershipPaymentStep({
   useEffect(() => {
     void loadQr();
   }, [loadQr]);
+
+  const running = view?.status === "active";
+  useEffect(() => {
+    if (running) onActive?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running]);
 
   async function addCoupon() {
     const c = couponCode.trim();

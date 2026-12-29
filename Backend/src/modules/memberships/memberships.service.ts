@@ -696,7 +696,9 @@ export class MembershipsService {
       void this.obies.redeemCoupon(activated.couponCode, `singadvisor:${activated._id}`).then((ok) => (ok ? this.model.updateOne({ _id: activated!._id }, { couponRedeemed: true }).exec() : undefined)).catch(() => undefined);
     }
     // an applicant who was ready is now enrolled, and then (or at once, for everyone else) the courses open in OBIES (retried if it cannot be reached)
-    void this.admissions.onMembershipActive(activated.email).catch(() => undefined).then(() => this.obies.sync(activated));
+    // awaited, so an applicant who pays with a 100% coupon is already 'enrolled' when the page asks again straight after
+    await this.admissions.onMembershipActive(activated.email).catch(() => undefined);
+    void this.obies.sync(activated);
     void this.sendWelcome(activated);
     return activated;
   }

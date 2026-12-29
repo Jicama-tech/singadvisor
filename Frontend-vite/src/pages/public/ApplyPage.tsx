@@ -73,7 +73,7 @@ function post<T>(path: string, body: unknown) {
 type Plan = { _id: string; name: string; description: string; priceCents: number; currency: string; durationDays: number; perks: string[] };
 
 /** An accepted applicant sees the membership and pays for it right here, on the Apply page. */
-function PayForMembership({ who }: { who: object }) {
+function PayForMembership({ who, onEnrolled }: { who: object; onEnrolled: () => void }) {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [planId, setPlanId] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
@@ -95,7 +95,7 @@ function PayForMembership({ who }: { who: object }) {
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
 
-  if (handle) return <MembershipPaymentStep payment={handle} />;
+  if (handle) return <MembershipPaymentStep payment={handle} onActive={onEnrolled} />;
   if (plans === null) return <p className="text-sm text-[var(--text-secondary)]">Loading your membership…</p>;
   if (!plans.length) return <p className="text-sm text-[var(--text-secondary)]">You are in. We will email you how to pay for your membership shortly.</p>;
   return (
@@ -170,6 +170,12 @@ export default function ApplyPage() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [credential, handoff]);
+
+  /** after a payment (or a 100% coupon) went through: ask again, so the progress line moves to Enrolled */
+  async function refreshStatus() {
+    if (!who) return;
+    try { setStatus((await post<{ application: Status }>("/admissions/mine", who)).application ?? null); } catch { /* the page keeps showing the payment panel */ }
+  }
 
   async function checkTyped() {
     if (!who) return;
@@ -252,7 +258,7 @@ export default function ApplyPage() {
                   </div>
                 ) : <p className="text-sm text-[var(--text-secondary)]">Your application was accepted. We will email you a time for a short interview.</p>
               )}
-              {status.stage === "ready" && who && <PayForMembership who={who} />}
+              {status.stage === "ready" && who && <PayForMembership who={who} onEnrolled={refreshStatus} />}
               {status.stage === "enrolled" && (
                 <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Welcome! Your courses are open.</p><div className="mt-3"><ButtonLink to="/trainings">Go to your courses</ButtonLink></div></div>
               )}

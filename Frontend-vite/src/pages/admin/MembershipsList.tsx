@@ -219,7 +219,7 @@ export default function MembershipsList() {
                   <Td className="whitespace-nowrap">
                     {m.paymentStatus === "not-required" ? (
                       <span className="text-[var(--text-secondary)]">
-                        Free
+                        {m.couponCode ? "Paid: 100% coupon" : "Free"}
                         {m.couponCode && <span className="block text-xs text-[var(--text-muted)]">coupon {m.couponCode}</span>}
                       </span>
                     ) : (
