@@ -19,16 +19,16 @@ export class AdmissionsController {
   list(@Query('stage') stage?: string) { return this.service.list(stage); }
 
   @Post('admin/:id/approve') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm', 'applications')
-  approve(@Param('id') id: string, @Body() dto: ExemptionsDto, @Req() req: any) { return this.service.approve(id, by(req), dto?.examExemptCourseIds).then(ok); }
+  approve(@Param('id') id: string, @Body() dto: ExemptionsDto, @Req() req: any) { return this.service.approve(id, by(req), dto?.examExemptCourseIds, dto?.optionalTestIds).then(ok); }
 
   @Post('admin/:id/interview') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm', 'applications')
   schedule(@Param('id') id: string, @Body() dto: ScheduleInterviewDto, @Req() req: any) { return this.service.schedule(id, dto, by(req)).then(ok); }
 
   @Post('admin/:id/ready') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm', 'applications')
-  ready(@Param('id') id: string, @Body() dto: ExemptionsDto, @Req() req: any) { return this.service.ready(id, by(req), dto?.examExemptCourseIds).then(ok); }
+  ready(@Param('id') id: string, @Body() dto: ExemptionsDto, @Req() req: any) { return this.service.ready(id, by(req), dto?.examExemptCourseIds, dto?.optionalTestIds).then(ok); }
 
   @Post('admin/:id/exemptions') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm', 'applications')
-  exemptions(@Param('id') id: string, @Body() dto: ExemptionsDto, @Req() req: any) { return this.service.setExemptions(id, dto.examExemptCourseIds ?? [], by(req)).then(ok); }
+  exemptions(@Param('id') id: string, @Body() dto: ExemptionsDto, @Req() req: any) { return this.service.setExemptions(id, dto.examExemptCourseIds ?? [], by(req), dto.optionalTestIds).then(ok); }
 
   @Post('admin/:id/decline') @UseGuards(JwtAuthGuard, TabsGuard) @Tabs('crm', 'applications')
   decline(@Param('id') id: string, @Body() dto: DeclineDto, @Req() req: any) { return this.service.decline(id, dto, by(req)).then(ok); }

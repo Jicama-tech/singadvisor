@@ -63,7 +63,7 @@ export class ObiesAccessService {
   }
 
   /** The OBIES programmes (tracks) an applicant can choose between. */
-  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string }[] }[]> {
+  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string; tests?: { id: string; title: string; kind: string }[] }[] }[]> {
     if (!this.enabled) return [];
     return this.call('GET', '/membership-access/programmes');
   }
@@ -100,6 +100,12 @@ export class ObiesAccessService {
     return a ? a.examExemptCourseIds ?? [] : undefined;
   }
 
+  /** The single tests/assignments staff made optional for this person (undefined = leave as it is). */
+  private async optionalTestsFor(email: string): Promise<string[] | undefined> {
+    const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();
+    return a ? a.optionalTestIds ?? [] : undefined;
+  }
+
   /** The OBIES plans (and the courses each includes), for the plan form's dropdown. */
   async listPlans(): Promise<{ id: string; name: string; active: boolean; courses: { id: string; title: string }[] }[]> {
     if (!this.enabled) return [];
@@ -119,7 +125,8 @@ export class ObiesAccessService {
       if (want) {
         const programmeIds = await this.tracksFor(m.email);
         const exempt = await this.exemptFor(m.email);
-        await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), ...(exempt ? { examExemptCourseIds: exempt } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
+        const optionalTests = await this.optionalTestsFor(m.email);
+        await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), ...(exempt ? { examExemptCourseIds: exempt } : {}), ...(optionalTests ? { optionalTestIds: optionalTests } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'granted', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
       } else {
         await this.call('POST', '/membership-access/access/revoke', { email: m.email, planId: m.obiesPlanId });

@@ -38,6 +38,8 @@ export class ScheduleInterviewDto {
 /** The courses whose exams are optional for this student (staff choose them from the courses of the tracks applied for). */
 export class ExemptionsDto {
   @IsOptional() @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(80, { each: true }) examExemptCourseIds?: string[];
+  /** single tests and assignments that are optional for this student (everything not listed stays mandatory) */
+  @IsOptional() @IsArray() @ArrayMaxSize(1000) @IsString({ each: true }) @MaxLength(80, { each: true }) optionalTestIds?: string[];
 }
 
 export class DeclineDto {

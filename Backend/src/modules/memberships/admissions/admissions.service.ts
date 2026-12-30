@@ -154,13 +154,13 @@ export class AdmissionsService {
     for (const mm of mems) if (!memberOf.has(mm.email)) memberOf.set(mm.email, mm);
     // the courses of each track, so staff can make some exams optional
     const progs = await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>);
-    const trackCourses: Record<string, { id: string; title: string }[]> = {};
+    const trackCourses: Record<string, { id: string; title: string; tests?: { id: string; title: string; kind: string }[] }[]> = {};
     for (const t of progs) trackCourses[t.id] = t.courses ?? [];
     return {
       counts,
       trackCourses,
       items: rows.map((a) => ({
-        id: String(a._id), trackIds: a.trackIds, examExemptCourseIds: a.examExemptCourseIds ?? [], name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
+        id: String(a._id), trackIds: a.trackIds, examExemptCourseIds: a.examExemptCourseIds ?? [], optionalTestIds: a.optionalTestIds ?? [], name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
         trackNames: a.trackNames, details: a.details, answers: a.answers, interview: a.interview, declineReason: a.declineReason, history: a.history,
         membership: ((mm) => (mm ? { id: String(mm._id), planName: mm.planName, amountCents: mm.amountCents, currency: mm.currency, status: mm.status, paymentStatus: mm.paymentStatus, paymentRef: mm.paymentRef } : null))(memberOf.get(a.email)),
       })),
@@ -180,8 +180,8 @@ export class AdmissionsService {
     return a.save();
   }
 
-  async approve(id: string, by: string, exempt?: string[]) {
-    if (exempt) await this.setExemptions(id, exempt, by);
+  async approve(id: string, by: string, exempt?: string[], optionalTests?: string[]) {
+    if (exempt || optionalTests) await this.setExemptions(id, exempt ?? (await this.get(id)).examExemptCourseIds ?? [], by, optionalTests);
     const a = await this.move(await this.get(id), ['review'], 'interview', 'approved', by);
     void this.send(a, 'Your application was approved', 'Next: your interview',
       [p(`Hi ${esc(a.name)},`), p(`Good news: your application was approved. We will email you the date and time of your short interview shortly.`)]);
@@ -204,8 +204,8 @@ export class AdmissionsService {
     return a;
   }
 
-  async ready(id: string, by: string, exempt?: string[]) {
-    if (exempt) await this.setExemptions(id, exempt, by);
+  async ready(id: string, by: string, exempt?: string[], optionalTests?: string[]) {
+    if (exempt || optionalTests) await this.setExemptions(id, exempt ?? (await this.get(id)).examExemptCourseIds ?? [], by, optionalTests);
     const cur = await this.get(id);
     // the interview is optional: staff can ask for payment straight from review, or from the interview stage without scheduling anything
     const skipped = !cur.interview;
@@ -231,16 +231,21 @@ export class AdmissionsService {
    * Make the exams optional for some of the courses of the tracks this person applied for. Courses outside those tracks are dropped. If they are
    * already enrolled, OBIES is told straight away; otherwise it is told when their membership opens.
    */
-  async setExemptions(id: string, ids: string[], by: string) {
+  async setExemptions(id: string, ids: string[], by: string, optionalTests?: string[]) {
     const a = await this.get(id);
     if (a.stage === 'declined') throw new ConflictException('This application was declined.');
     const progs = await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>);
     const allowed = new Set(progs.filter((t) => a.trackIds.includes(t.id)).flatMap((t) => (t.courses ?? []).map((c) => c.id)));
     const next = [...new Set(ids)].filter((x) => allowed.has(x));
-    const before = [...(a.examExemptCourseIds ?? [])].sort().join();
-    if (before === [...next].sort().join()) return a;
+    // single tests: only those of the courses of the tracks they applied for (undefined = leave the saved choice as it is)
+    const allowedTests = new Set(progs.filter((t) => a.trackIds.includes(t.id)).flatMap((t) => (t.courses ?? []).flatMap((c) => (c.tests ?? []).map((x) => x.id))));
+    const nextTests = optionalTests ? [...new Set(optionalTests)].filter((x) => allowedTests.has(x)) : (a.optionalTestIds ?? []);
+    const same = (x: string[], y: string[]) => [...x].sort().join() === [...y].sort().join();
+    if (same(a.examExemptCourseIds ?? [], next) && same(a.optionalTestIds ?? [], nextTests)) return a;
     a.examExemptCourseIds = next;
-    a.history.push({ action: 'exam choices saved', at: new Date(), by, note: next.length ? `${next.length} course${next.length === 1 ? '' : 's'} with optional exams` : 'all exams required' });
+    a.optionalTestIds = nextTests;
+    const parts = [next.length ? `${next.length} course${next.length === 1 ? '' : 's'} with optional exams` : '', nextTests.length ? `${nextTests.length} optional test${nextTests.length === 1 ? '' : 's'}` : ''].filter(Boolean);
+    a.history.push({ action: 'exam choices saved', at: new Date(), by, note: parts.length ? parts.join(', ') : 'all exams and tests required' });
     await a.save();
     if (a.stage === 'enrolled') {
       const m = await this.memberships.findOne({ email: a.email, status: 'active', endDate: { $gt: new Date() } }).exec();

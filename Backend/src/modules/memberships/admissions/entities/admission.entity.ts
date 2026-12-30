@@ -47,6 +47,10 @@ export class Admission {
   @Prop({ type: [String], default: [] })
   examExemptCourseIds!: string[];
 
+  /** OBIES test / assignment ids that are optional for this student (staff untick "mandatory" for them when they confirm the application) */
+  @Prop({ type: [String], default: [] })
+  optionalTestIds!: string[];
+
   @Prop({ type: Object, default: {} })
   answers!: Record<string, string>;
 
