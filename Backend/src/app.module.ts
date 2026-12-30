@@ -23,6 +23,7 @@ import { NewsletterModule } from './modules/newsletter/newsletter.module';
 // Server-rendered Open Graph cards for Blog/Newsletter links — the SPA's own
 // <meta> tags are written client-side and social crawlers never run JS.
 import { ShareModule } from './modules/share/share.module';
+import { QrModule } from './modules/qr/qr.module';
 import { RegistrationsModule } from './modules/registrations/registrations.module';
 import { MembershipsModule } from './modules/memberships/memberships.module';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
@@ -80,6 +81,7 @@ import { CourseContentModule } from './modules/course-content/course-content.mod
     BlogModule,
     NewsletterModule,
     ShareModule,
+    QrModule,
     RegistrationsModule,
     MembershipsModule,
     WhatsappModule,

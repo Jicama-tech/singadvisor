@@ -14,6 +14,7 @@ import { WhatsappPanel } from "@/components/admin/WhatsappPanel";
 import { ProfilePanel } from "@/components/admin/ProfilePanel";
 import { HomepagePanel } from "@/components/admin/HomepagePanel";
 import { AboutPanel } from "@/components/admin/AboutPanel";
+import { QrLinksPanel } from "@/components/admin/QrLinksPanel";
 
 /**
  * The single Settings tab (main sidebar). Three sections:
@@ -408,6 +409,7 @@ export default function AdminSettings() {
           <TabsTrigger value="about">About</TabsTrigger>
           <TabsTrigger value="homepage">Homepage</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
+          <TabsTrigger value="sharing">Sharing</TabsTrigger>
           <TabsTrigger value="operators">Operators</TabsTrigger>
         </TabsList>
 
@@ -869,6 +871,17 @@ export default function AdminSettings() {
 
       <TabsContent value="homepage">
         <HomepagePanel onMessage={setMessage} onError={setError} />
+      </TabsContent>
+
+      <TabsContent value="sharing">
+        <Panel className="p-6">
+          <h2 className="text-lg">Sharing: QR codes</h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Paste any link and get a QR code with the SingAdvisor logo in the middle, ready to print or share. The code opens a short
+            SingAdvisor address that forwards to your link, so you can change the link later without reprinting, turn a code off, and see how many times it was scanned.
+          </p>
+          <div className="mt-5"><QrLinksPanel onMessage={setMessage} onError={setError} /></div>
+        </Panel>
       </TabsContent>
 
       <TabsContent value="operators">
