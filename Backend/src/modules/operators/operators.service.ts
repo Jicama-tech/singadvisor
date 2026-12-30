@@ -39,6 +39,8 @@ export class OperatorsService {
   }
 
   private validateTabs(tabs: string[]): string[] {
+    // "whatsapp" was a tab until the WhatsApp messaging feature was removed: an operator saved before then may still carry it, so it is dropped quietly
+    tabs = tabs.filter((t) => t !== 'whatsapp');
     const cleaned = [...new Set(tabs)].filter(isAccessTab);
     if (cleaned.length !== tabs.length) {
       throw new BadRequestException(

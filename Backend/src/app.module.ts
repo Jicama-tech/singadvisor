@@ -26,7 +26,6 @@ import { ShareModule } from './modules/share/share.module';
 import { QrModule } from './modules/qr/qr.module';
 import { RegistrationsModule } from './modules/registrations/registrations.module';
 import { MembershipsModule } from './modules/memberships/memberships.module';
-import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { HomepageModule } from './modules/homepage/homepage.module';
 import { AiModule } from './modules/ai/ai.module';
 import { ContactMessagesModule } from './modules/contact-messages/contact-messages.module';
@@ -84,7 +83,6 @@ import { CourseContentModule } from './modules/course-content/course-content.mod
     QrModule,
     RegistrationsModule,
     MembershipsModule,
-    WhatsappModule,
     ContactMessagesModule,
     HomepageModule,
     AiModule,
