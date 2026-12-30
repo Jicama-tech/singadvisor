@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import MarketingShell from "@/components/site/MarketingShell";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { EmailLink } from "@/components/ui/EmailLink";
@@ -146,6 +147,7 @@ export default function ContactPage() {
           content="Get in touch with SingAdvisor about trainings, events, consultancy engagements or careers."
         />
       </Helmet>
+      <EditablePage slug="contact">
 
       <PageHero
         eyebrow="Contact"
@@ -231,6 +233,7 @@ export default function ContactPage() {
           </div>
         </div>
       </div>
+      </EditablePage>
     </MarketingShell>
   );
 }

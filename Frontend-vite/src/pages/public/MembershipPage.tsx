@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import MarketingShell from "@/components/site/MarketingShell";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -78,6 +79,7 @@ export default function MembershipPage() {
           content="Join SingAdvisor for members-only articles and issues, and read what we write next before anyone else."
         />
       </Helmet>
+      <EditablePage slug="membership">
 
       <Section>
         <div className="container-page">
@@ -210,6 +212,7 @@ export default function MembershipPage() {
           </p>
         </div>
       </Section>
+      </EditablePage>
     </MarketingShell>
   );
 }

@@ -7,7 +7,7 @@ import { sanitizeBlocks, sanitizeHeader, sanitizePairs } from './block-sanitizer
 /** Slugs a custom page cannot take: they would shadow a real route or a built-in page. */
 const RESERVED = new Set<string>([...BUILTIN_PAGE_SLUGS, 'admin', 'api', 'p', 'contact', 'membership', 'apply', 'trainings', 'uploads', 'learn']);
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const LABELS: Record<string, string> = { home: 'Home', events: 'Events', consultancy: 'Consultancy', careers: 'Careers', blog: 'Blog', newsletter: 'Newsletter', about: 'About', life: 'Life' };
+const LABELS: Record<string, string> = { home: 'Home', events: 'Events', consultancy: 'Consultancy', careers: 'Careers', blog: 'Blog', newsletter: 'Newsletter', about: 'About', life: 'Life', contact: 'Contact', membership: 'Membership', apply: 'Apply' };
 
 @Injectable()
 export class SitePagesService {

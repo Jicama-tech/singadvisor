@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { EditablePage } from "@/components/blocks/EditablePage";
 import MarketingShell from "@/components/site/MarketingShell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Section";
@@ -233,6 +234,7 @@ export default function ApplyPage() {
   return (
     <MarketingShell>
       <Helmet><title>Apply — SingAdvisor</title></Helmet>
+      <EditablePage slug="apply">
       <Section>
         <div className="container-page">
           {/* the page container is wider than a form reads well: the content sits in its own narrower column */}
@@ -359,6 +361,7 @@ export default function ApplyPage() {
           </div>
         </div>
       </Section>
+      </EditablePage>
     </MarketingShell>
   );
 }

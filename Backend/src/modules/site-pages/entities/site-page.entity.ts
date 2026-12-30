@@ -4,7 +4,7 @@ import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 export type SitePageDocument = HydratedDocument<SitePage>;
 
 /** The pages that exist already and can be given extra blocks. Custom pages are made in the admin and live at /p/<slug>. */
-export const BUILTIN_PAGE_SLUGS = ['home', 'events', 'consultancy', 'careers', 'blog', 'newsletter', 'about', 'life'] as const;
+export const BUILTIN_PAGE_SLUGS = ['home', 'events', 'consultancy', 'careers', 'blog', 'newsletter', 'about', 'life', 'contact', 'membership', 'apply'] as const;
 
 /** Every kind of block a page can hold. "builtin" stands for the page's own content, so it can be moved among the others. */
 export const BLOCK_TYPES = [
