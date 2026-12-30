@@ -245,7 +245,9 @@ export function MembershipPaymentStep({
             <p className="text-xs text-[var(--text-muted)]">{view.planName} membership</p>
             {!!view.discountCents && view.discountCents > 0 && (
               <p className="mt-1 text-xs text-[var(--accent)]">
-                Coupon <b className="font-mono">{view.couponCode}</b> applied: {formatPrice(view.discountCents, view.currency)} off{" "}
+                Coupon <b className="font-mono">{view.couponCode}</b> applied:{" "}
+                {view.listAmountCents ? `${Math.round((view.discountCents / view.listAmountCents) * 100)}% off, ` : ""}
+                {formatPrice(view.discountCents, view.currency)} saved{" "}
                 <s className="text-[var(--text-muted)]">{formatPrice(view.listAmountCents ?? view.amountCents + view.discountCents, view.currency)}</s>
               </p>
             )}

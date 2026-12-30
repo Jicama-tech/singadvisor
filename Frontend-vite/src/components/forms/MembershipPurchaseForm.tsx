@@ -8,7 +8,6 @@ import {
 import { FormError, FormSuccess, SubmitButton, useClientAction } from "@/components/forms/FormShell";
 import { MembershipAlreadyHeld } from "@/components/forms/MembershipAlreadyHeld";
 import { MembershipPaymentStep } from "@/components/forms/MembershipPaymentStep";
-import { CouponBox } from "@/components/forms/CouponBox";
 import { Field, Input } from "@/components/ui/Field";
 import {
   GoogleGIcon,
@@ -64,8 +63,6 @@ export function MembershipPurchaseForm({
   const gated = googleSignInConfigured(clientId);
 
   const [credential, setCredential] = useState<string | null>(null);
-  /** a coupon the server has just confirmed for this plan; sent with the form, and asked about again by the server on submit */
-  const [coupon, setCoupon] = useState<string | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
 
   /**
@@ -219,7 +216,6 @@ export function MembershipPurchaseForm({
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="planId" value={planId} />
-      {coupon && <input type="hidden" name="couponCode" value={coupon} />}
       {credential && <input type="hidden" name="credential" value={credential} />}
 
       <FormError state={state} />
@@ -291,8 +287,6 @@ export function MembershipPurchaseForm({
           placeholder="Acme Pte Ltd"
         />
       </Field>
-
-      <CouponBox planId={planId} onApplied={setCoupon} />
 
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pending={pending}>Join {planName}</SubmitButton>
