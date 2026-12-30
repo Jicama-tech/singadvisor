@@ -35,6 +35,11 @@ export class ScheduleInterviewDto {
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
+/** The courses whose exams are optional for this student (staff choose them from the courses of the tracks applied for). */
+export class ExemptionsDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(80, { each: true }) examExemptCourseIds?: string[];
+}
+
 export class DeclineDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }

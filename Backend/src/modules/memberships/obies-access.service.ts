@@ -63,7 +63,7 @@ export class ObiesAccessService {
   }
 
   /** The OBIES programmes (tracks) an applicant can choose between. */
-  async listProgrammes(): Promise<{ id: string; name: string }[]> {
+  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string }[] }[]> {
     if (!this.enabled) return [];
     return this.call('GET', '/membership-access/programmes');
   }
@@ -94,6 +94,12 @@ export class ObiesAccessService {
     return a?.trackIds?.length ? a.trackIds : [];
   }
 
+  /** The courses staff chose to make exam-optional for this person (only known for people who applied here; undefined = leave as it is). */
+  private async exemptFor(email: string): Promise<string[] | undefined> {
+    const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();
+    return a ? a.examExemptCourseIds ?? [] : undefined;
+  }
+
   /** The OBIES plans (and the courses each includes), for the plan form's dropdown. */
   async listPlans(): Promise<{ id: string; name: string; active: boolean; courses: { id: string; title: string }[] }[]> {
     if (!this.enabled) return [];
@@ -112,7 +118,8 @@ export class ObiesAccessService {
     try {
       if (want) {
         const programmeIds = await this.tracksFor(m.email);
-        await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
+        const exempt = await this.exemptFor(m.email);
+        await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), ...(exempt ? { examExemptCourseIds: exempt } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'granted', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
       } else {
         await this.call('POST', '/membership-access/access/revoke', { email: m.email, planId: m.obiesPlanId });

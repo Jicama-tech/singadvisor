@@ -62,7 +62,7 @@ export class AdmissionsService {
   }
 
   /** The tracks on offer (from OBIES). */
-  tracks() { return this.obies.listProgrammes().catch(() => []); }
+  tracks() { return this.obies.listProgrammes().then((r) => r.map((t) => ({ id: t.id, name: t.name }))).catch(() => []); }
 
   async apply(dto: ApplyDto) {
     if (!dto.consentInterview || !dto.consentPdpa) throw new BadRequestException('Please tick both agreements to apply.');
@@ -152,10 +152,15 @@ export class AdmissionsService {
     const mems = await this.memberships.find({ email: { $in: rows.map((a) => a.email) }, status: { $in: ['pending', 'active'] } }).sort({ createdAt: -1 }).exec();
     const memberOf = new Map<string, MembershipDocument>();
     for (const mm of mems) if (!memberOf.has(mm.email)) memberOf.set(mm.email, mm);
+    // the courses of each track, so staff can make some exams optional
+    const progs = await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>);
+    const trackCourses: Record<string, { id: string; title: string }[]> = {};
+    for (const t of progs) trackCourses[t.id] = t.courses ?? [];
     return {
       counts,
+      trackCourses,
       items: rows.map((a) => ({
-        id: String(a._id), name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
+        id: String(a._id), trackIds: a.trackIds, examExemptCourseIds: a.examExemptCourseIds ?? [], name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
         trackNames: a.trackNames, details: a.details, answers: a.answers, interview: a.interview, declineReason: a.declineReason, history: a.history,
         membership: ((mm) => (mm ? { id: String(mm._id), planName: mm.planName, amountCents: mm.amountCents, currency: mm.currency, status: mm.status, paymentStatus: mm.paymentStatus, paymentRef: mm.paymentRef } : null))(memberOf.get(a.email)),
       })),
@@ -175,7 +180,8 @@ export class AdmissionsService {
     return a.save();
   }
 
-  async approve(id: string, by: string) {
+  async approve(id: string, by: string, exempt?: string[]) {
+    if (exempt) await this.setExemptions(id, exempt, by);
     const a = await this.move(await this.get(id), ['review'], 'interview', 'approved', by);
     void this.send(a, 'Your application was approved', 'Next: your interview',
       [p(`Hi ${esc(a.name)},`), p(`Good news: your application was approved. We will email you the date and time of your short interview shortly.`)]);
@@ -198,7 +204,8 @@ export class AdmissionsService {
     return a;
   }
 
-  async ready(id: string, by: string) {
+  async ready(id: string, by: string, exempt?: string[]) {
+    if (exempt) await this.setExemptions(id, exempt, by);
     const cur = await this.get(id);
     // the interview is optional: staff can ask for payment straight from review, or from the interview stage without scheduling anything
     const skipped = !cur.interview;
@@ -217,6 +224,28 @@ export class AdmissionsService {
     void this.send(a, 'You are ready to enrol', 'You are in: pay for your membership',
       [p(`Hi ${esc(a.name)},`), p(`Congratulations, ${skipped ? 'your application was approved' : 'you passed'}. The last step is to pay for your membership, which you can do on the same page you applied on. Your courses open as soon as the payment is confirmed.`),
        emailButton('Pay for your membership', `${siteUrl()}/apply`)]);
+    return a;
+  }
+
+  /**
+   * Make the exams optional for some of the courses of the tracks this person applied for. Courses outside those tracks are dropped. If they are
+   * already enrolled, OBIES is told straight away; otherwise it is told when their membership opens.
+   */
+  async setExemptions(id: string, ids: string[], by: string) {
+    const a = await this.get(id);
+    if (a.stage === 'declined') throw new ConflictException('This application was declined.');
+    const progs = await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>);
+    const allowed = new Set(progs.filter((t) => a.trackIds.includes(t.id)).flatMap((t) => (t.courses ?? []).map((c) => c.id)));
+    const next = [...new Set(ids)].filter((x) => allowed.has(x));
+    const before = [...(a.examExemptCourseIds ?? [])].sort().join();
+    if (before === [...next].sort().join()) return a;
+    a.examExemptCourseIds = next;
+    a.history.push({ action: 'exam choices saved', at: new Date(), by, note: next.length ? `${next.length} course${next.length === 1 ? '' : 's'} with optional exams` : 'all exams required' });
+    await a.save();
+    if (a.stage === 'enrolled') {
+      const m = await this.memberships.findOne({ email: a.email, status: 'active', endDate: { $gt: new Date() } }).exec();
+      if (m) void this.obies.sync(m);
+    }
     return a;
   }
 
