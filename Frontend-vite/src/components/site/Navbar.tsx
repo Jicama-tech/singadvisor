@@ -8,51 +8,29 @@ import { Icon } from "@/components/ui/Icon";
 import { SiteSearch } from "@/components/site/SiteSearch";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { cn } from "@/lib/utils";
-import { fetchLandingSections } from "@/lib/landing-client";
 
-// Each entry optionally maps to a landing-page section — when that section
-// is set to Hidden in the admin's Landing page, the matching navbar link
-// hides too (so the public nav and the homepage always agree). "about" has
-// no section (it is always visible).
+// The navbar always lists every page: hiding a section on the Landing page
+// changes the home page only, never these links.
 // Trainings opens SingAdvisor's course store on Gurukulam, served at
 // /learn/* by nginx (see Deployment/nginx-singadvisor.conf). It is not a
 // route of this app, so it must be a full page load: see isOtherSite.
 const TRAININGS_STORE = "/trainings";
 
 const NAV = [
-  { href: TRAININGS_STORE, label: "Trainings", section: "trainings" },
-  { href: "/events", label: "Events", section: "events" },
-  { href: "/consultancy", label: "Consultancy", section: "consultancy" },
-  { href: "/careers", label: "Careers", section: "careers" },
-  { href: "/blog", label: "Blog", section: "blog" },
-  { href: "/life", label: "Life", section: null },
-  { href: "/newsletter", label: "Newsletter", section: null },
-  { href: "/about", label: "About", section: null },
+  { href: TRAININGS_STORE, label: "Trainings" },
+  { href: "/events", label: "Events" },
+  { href: "/consultancy", label: "Consultancy" },
+  { href: "/careers", label: "Careers" },
+  { href: "/blog", label: "Blog" },
+  { href: "/life", label: "Life" },
+  { href: "/newsletter", label: "Newsletter" },
+  { href: "/about", label: "About" },
 ] as const;
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hiddenSections, setHiddenSections] = useState<Set<string> | null>(null);
   const { pathname } = useLocation();
-
-  // Landing-section visibility drives which links show. Fail-open: when the
-  // fetch fails (or the list is empty) nothing is hidden.
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const sections = await fetchLandingSections();
-      if (cancelled || sections.length === 0) return;
-      const visible = new Set(sections.map((s) => s.key));
-      const hidden = new Set(
-        (["trainings", "events", "consultancy", "careers", "blog"] as const).filter((k) => !visible.has(k)),
-      );
-      setHiddenSections(hidden);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Close the mobile sheet whenever the route changes.
   useEffect(() => setOpen(false), [pathname]);
@@ -79,7 +57,7 @@ export function Navbar() {
    * stay inside the SPA and land on its "page not found". */
   const isOtherSite = (href: string) => (href.startsWith("/learn/") || href === "/trainings");
 
-  const visibleNav = NAV.filter((item) => !hiddenSections || !item.section || !hiddenSections.has(item.section));
+  const visibleNav = NAV;
 
   return (
     <header
