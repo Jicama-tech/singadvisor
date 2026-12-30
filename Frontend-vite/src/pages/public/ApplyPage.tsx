@@ -23,8 +23,13 @@ type Status = {
 } | null;
 
 const AVAILABILITY = ["Full Time", "Part Time", "Number of Hours per day", "any restrictions"];
-/** The levels offered in the Class dropdown (the same list is checked on the server). */
-const CLASS_LEVELS = ["Primary (below 6th)", "Secondary (up to 10th)", "Junior College", "Graduate"];
+/** The levels offered in the Class dropdown, the youngest age each is open to, and whether a parent or guardian is required (the same rules are checked on the server). */
+const CLASS_LEVELS = [
+  { name: "Primary (below 6th)", minAge: 9, parent: true },
+  { name: "Secondary (up to 10th)", minAge: 12, parent: true },
+  { name: "Junior College", minAge: 16, parent: false },
+  { name: "Graduate", minAge: 18, parent: false },
+];
 
 const STEPS = [
   { key: "application", label: "Application" },
@@ -192,9 +197,10 @@ export default function ApplyPage() {
     setError(null);
     if (!d.dob || !ageOf(d.dob) && ageOf(d.dob) !== 0) return setError("Please enter your date of birth.");
     if (!d.grade?.trim()) return setError("Please choose your class.");
-    if (minor) {
+    if (age !== null && level && age < level.minAge) return setError(`${level.name} is open from age ${level.minAge}. Please choose another level.`);
+    if (parentRequired) {
       const phoneDigits = (d.parentPhone ?? "").replace(/\D/g, "");
-      if (!d.parentName?.trim() || !d.parentEmail?.trim() || !d.parentRelation || phoneDigits.length < 7) return setError("Because you are under 16, please fill in all your parent or guardian details: name, email, phone and relationship.");
+      if (!d.parentName?.trim() || !d.parentEmail?.trim() || !d.parentRelation || phoneDigits.length < 7) return setError("Please fill in all your parent or guardian details: name, email, phone and relationship.");
     }
     if (!picked.length) return setError("Please choose at least one track.");
     if (!availability) return setError("Please tell us your availability.");
@@ -215,6 +221,14 @@ export default function ApplyPage() {
   const ageOf = (dob?: string) => { if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return null; const b = new Date(`${dob}T00:00:00`); if (Number.isNaN(b.getTime())) return null; const n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
   const age = ageOf(d.dob);
   const minor = age !== null && age >= 0 && age < 16;
+  const level = CLASS_LEVELS.find((c) => c.name === d.grade);
+  // a parent or guardian is needed under 16, and for Primary and Secondary students whatever their age
+  const parentRequired = minor || !!level?.parent;
+  // a level the date of birth is too young for cannot stay chosen
+  useEffect(() => {
+    if (level && age !== null && age < level.minAge) setD((x) => ({ ...x, grade: "" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [age]);
   const today = new Date().toISOString().slice(0, 10);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
   // Where the applicant is on the progress line: filling the form is step 1; a declined application sits at "In review".
@@ -292,19 +306,19 @@ export default function ApplyPage() {
                   <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
                   <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
                   <Field label="Date of birth" htmlFor="ap-dob" required><Input id="ap-dob" type="date" required max={today} min="1920-01-01" onChange={set("dob")} /></Field>
-                  <Field label="Class" htmlFor="ap-grade" required><Select id="ap-grade" required defaultValue="" onChange={(e) => setD((x) => ({ ...x, grade: e.target.value }))}><option value="">Choose your level</option>{CLASS_LEVELS.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
+                  <Field label="Class" htmlFor="ap-grade" required hint={age !== null && age < CLASS_LEVELS[0].minAge ? `Applications are open from age ${CLASS_LEVELS[0].minAge}.` : undefined}><Select id="ap-grade" required value={d.grade ?? ""} disabled={age === null} onChange={(e) => setD((x) => ({ ...x, grade: e.target.value }))}><option value="">{age === null ? "Enter your date of birth first" : "Choose your level"}</option>{CLASS_LEVELS.map((c) => { const tooYoung = age !== null && age < c.minAge; return <option key={c.name} value={c.name} disabled={tooYoung}>{tooYoung ? `${c.name} (from age ${c.minAge})` : c.name}</option>; })}</Select></Field>
                   <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
                   <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
                 </div>
               </Block>
 
-              <Block title="Parent / guardian" hint={minor ? "Required, because you are under 16." : "Required if you are under 16. Enter your date of birth above first."}>
+              <Block title="Parent / guardian" hint={minor ? "Required, because you are under 16." : level?.parent ? "Required for Primary and Secondary students." : "Required if you are under 16, or in Primary or Secondary. Enter your date of birth and class above first."}>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Name" htmlFor="ap-pn" required={minor}><Input id="ap-pn" required={minor} onChange={set("parentName")} /></Field>
-                  <Field label="Email" htmlFor="ap-pe" required={minor}><Input id="ap-pe" type="email" required={minor} onChange={set("parentEmail")} /></Field>
-                  <PhoneField name="parentPhone" label="Phone" required={minor} value={d.parentPhone ?? ""} onChange={(v) => setD((x) => ({ ...x, parentPhone: v }))} />
-                  <Field label="Relationship" htmlFor="ap-pr" required={minor}>
-                    <Select id="ap-pr" required={minor} onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
+                  <Field label="Name" htmlFor="ap-pn" required={parentRequired}><Input id="ap-pn" required={parentRequired} onChange={set("parentName")} /></Field>
+                  <Field label="Email" htmlFor="ap-pe" required={parentRequired}><Input id="ap-pe" type="email" required={parentRequired} onChange={set("parentEmail")} /></Field>
+                  <PhoneField name="parentPhone" label="Phone" required={parentRequired} value={d.parentPhone ?? ""} onChange={(v) => setD((x) => ({ ...x, parentPhone: v }))} />
+                  <Field label="Relationship" htmlFor="ap-pr" required={parentRequired}>
+                    <Select id="ap-pr" required={parentRequired} onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
                   </Field>
                 </div>
               </Block>

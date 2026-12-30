@@ -15,7 +15,12 @@ const STAGE_LABEL: Record<AdmissionStage, string> = {
   review: 'Waiting for review', interview: 'Interview', ready: 'Approved: pay for your membership', enrolled: 'Enrolled', declined: 'Not accepted',
 };
 /** The levels offered in the Apply form's Class dropdown. */
-const CLASS_LEVELS = ['Primary (below 6th)', 'Secondary (up to 10th)', 'Junior College', 'Graduate'];
+const CLASS_LEVELS: { name: string; minAge: number; parent: boolean }[] = [
+  { name: 'Primary (below 6th)', minAge: 9, parent: true },
+  { name: 'Secondary (up to 10th)', minAge: 12, parent: true },
+  { name: 'Junior College', minAge: 16, parent: false },
+  { name: 'Graduate', minAge: 18, parent: false },
+];
 const DETAIL_KEYS = ['dob', 'grade', 'school', 'city', 'parentName', 'parentEmail', 'parentPhone', 'parentRelation'];
 
 function esc(v: string): string { return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -72,13 +77,16 @@ export class AdmissionsService {
     const dob = details.dob ?? '';
     const born = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
     if (!born || Number.isNaN(born.getTime()) || born.getTime() > Date.now()) throw new BadRequestException('Please enter your date of birth.');
-    if (!CLASS_LEVELS.includes(details.grade)) throw new BadRequestException('Please choose your class: Primary, Secondary, Junior College or Graduate.');
+    const level = CLASS_LEVELS.find((c) => c.name === details.grade);
+    if (!level) throw new BadRequestException('Please choose your class: Primary, Secondary, Junior College or Graduate.');
     const now = new Date();
     let age = now.getUTCFullYear() - born.getUTCFullYear();
     if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate())) age--;
-    if (age < 16) {
+    if (age < level.minAge) throw new BadRequestException(`${level.name} is open from age ${level.minAge}. Please choose another level.`);
+    // a parent or guardian is needed under 16, and for Primary and Secondary students whatever their age
+    if (age < 16 || level.parent) {
       const missing = (['parentName', 'parentEmail', 'parentPhone', 'parentRelation'] as const).filter((k) => !details[k]);
-      if (missing.length) throw new BadRequestException('Because you are under 16, please fill in all your parent or guardian details: name, email, phone and relationship.');
+      if (missing.length) throw new BadRequestException('Please fill in all your parent or guardian details: name, email, phone and relationship (required under 16, and for Primary and Secondary students).');
       if (!/^\S+@\S+\.\S+$/.test(details.parentEmail)) throw new BadRequestException('Please enter a valid parent or guardian email.');
       if (details.parentPhone.replace(/\D/g, '').length < 7) throw new BadRequestException('Please enter a valid parent or guardian phone number.');
     }
