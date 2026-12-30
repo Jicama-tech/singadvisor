@@ -154,7 +154,7 @@ export class AdmissionsService {
     for (const mm of mems) if (!memberOf.has(mm.email)) memberOf.set(mm.email, mm);
     // the courses of each track, so staff can make some exams optional
     const progs = await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>);
-    const trackCourses: Record<string, { id: string; title: string; tests?: { id: string; title: string; kind: string }[] }[]> = {};
+    const trackCourses: Record<string, { id: string; title: string; tests?: { id: string; title: string; kind: string; draft?: boolean }[] }[]> = {};
     for (const t of progs) trackCourses[t.id] = t.courses ?? [];
     return {
       counts,

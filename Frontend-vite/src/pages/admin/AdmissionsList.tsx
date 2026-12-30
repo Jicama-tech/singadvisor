@@ -16,7 +16,7 @@ type Item = {
   history: { action: string; at: string; by: string | null; note: string | null }[];
   membership: { id: string; planName: string; amountCents: number; currency: string; status: string; paymentStatus: string; paymentRef: string | null } | null;
 };
-type TestRef = { id: string; title: string; kind: string };
+type TestRef = { id: string; title: string; kind: string; draft?: boolean };
 type Data = { counts: Record<string, number>; trackCourses?: Record<string, { id: string; title: string; tests?: TestRef[] }[]>; items: Item[] };
 const KIND_LABEL: Record<string, string> = { test: "Test", exam: "Exam", assignment: "Assignment" };
 
@@ -120,7 +120,7 @@ export default function AdmissionsList() {
                         <p><strong>Age:</strong> {age !== null ? `${age} years` : "not given"} <span className="mx-2 text-[var(--text-muted)]">·</span> <strong>Class:</strong> {a.details?.grade || "not given"}</p>
                         <div>
                           <p className="font-medium">Tests and exams</p>
-                          <p className="text-xs text-[var(--text-muted)]">Every test, exam and assignment of the programme is listed. Leave "mandatory" ticked to require it; untick it to make it optional for this student. They can still take an optional one, but it will not hold back a chapter or the certificate. Ticking "all optional" on a course covers everything in it.</p>
+                          <p className="text-xs text-[var(--text-muted)]">Every test, exam and assignment in each course of the programme is listed. Leave "mandatory" ticked to require it; untick it to make it optional for this student. They can still take an optional one, but it will not hold back a chapter or the certificate. Ticking "all optional" on a course covers everything in it.</p>
                         </div>
                         {groups.length === 0 ? <p className="text-[var(--text-secondary)]">No courses were found for the tracks they applied for.</p> : groups.map((g) => (
                           <fieldset key={g.name} className="flex flex-col gap-1.5">
@@ -130,7 +130,7 @@ export default function AdmissionsList() {
                                 <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="accent-[var(--accent)]" checked={picked(a).includes(c.id)} onChange={() => toggle(a, c.id)} /> <span className="font-medium">{c.title}</span> <span className="text-xs text-[var(--text-muted)]">all optional</span></label>
                                 {(c.tests ?? []).length === 0 ? <p className="ml-6 text-xs text-[var(--text-muted)]">No tests or assignments in this course yet.</p> : (c.tests ?? []).map((tt) => {
                                   const whole = picked(a).includes(c.id), optional = whole || pickedTests(a).includes(tt.id);
-                                  return <label key={tt.id} className={`ml-6 flex items-center gap-2 ${whole ? "opacity-60" : "cursor-pointer"}`}><input type="checkbox" className="accent-[var(--accent)]" disabled={whole} checked={!optional} onChange={() => toggleTest(a, tt.id)} /> <span>{tt.title}</span> <span className="text-xs text-[var(--text-muted)]">{KIND_LABEL[tt.kind] ?? tt.kind} · {optional ? "optional" : "mandatory"}</span></label>;
+                                  return <label key={tt.id} className={`ml-6 flex items-center gap-2 ${whole ? "opacity-60" : "cursor-pointer"}`}><input type="checkbox" className="accent-[var(--accent)]" disabled={whole} checked={!optional} onChange={() => toggleTest(a, tt.id)} /> <span>{tt.title}</span> <span className="text-xs text-[var(--text-muted)]">{KIND_LABEL[tt.kind] ?? tt.kind}{tt.draft ? " (draft, not yet open to students)" : ""} · {optional ? "optional" : "mandatory"}</span></label>;
                                 })}
                               </div>
                             ))}

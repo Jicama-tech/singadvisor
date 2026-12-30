@@ -63,7 +63,7 @@ export class ObiesAccessService {
   }
 
   /** The OBIES programmes (tracks) an applicant can choose between. */
-  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string; tests?: { id: string; title: string; kind: string }[] }[] }[]> {
+  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string; tests?: { id: string; title: string; kind: string; draft?: boolean }[] }[] }[]> {
     if (!this.enabled) return [];
     return this.call('GET', '/membership-access/programmes');
   }
