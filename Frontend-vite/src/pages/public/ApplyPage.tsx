@@ -78,7 +78,7 @@ function post<T>(path: string, body: unknown) {
   return apiJson<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
-type Plan = { _id: string; name: string; description: string; priceCents: number; currency: string; durationDays: number; perks: string[] };
+type Plan = { _id: string; name: string; description: string; priceCents: number; currency: string; durationDays: number; perks: string[]; kind?: "programme" | "plan"; lifetime?: boolean; validity?: string | null };
 
 /** An accepted applicant sees the membership and pays for it right here, on the Apply page. */
 function PayForMembership({ who, onEnrolled }: { who: object; onEnrolled: () => void }) {
@@ -89,7 +89,9 @@ function PayForMembership({ who, onEnrolled }: { who: object; onEnrolled: () => 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void apiJson<Plan[]>("/memberships/plans").then((p) => { setPlans(p); if (p.length === 1) setPlanId(p[0]._id); }).catch(() => setPlans([]));
+    // the programme fee they applied for (price and how long it stays open); the general plans only when no programme has a fee
+    void post<Plan[]>("/memberships/apply-options", who).then((p) => { setPlans(p); if (p.length === 1) setPlanId(p[0]._id); }).catch(() => setPlans([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function start() {
@@ -102,23 +104,26 @@ function PayForMembership({ who, onEnrolled }: { who: object; onEnrolled: () => 
   }
 
   if (handle) return <MembershipPaymentStep payment={handle} onActive={onEnrolled} />;
-  if (plans === null) return <p className="text-sm text-[var(--text-secondary)]">Loading your membership…</p>;
-  if (!plans.length) return <p className="text-sm text-[var(--text-secondary)]">You are in. We will email you how to pay for your membership shortly.</p>;
+  if (plans === null) return <p className="text-sm text-[var(--text-secondary)]">Loading your programme fee…</p>;
+  const fee = plans.length > 0 && plans.every((p) => p.kind === "programme");
+  if (!plans.length) return <p className="text-sm text-[var(--text-secondary)]">You are in. We will email you how to pay shortly.</p>;
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <p className="text-[var(--text-secondary)]">You are in. Pay for your membership below to open your courses.</p>
+      <p className="text-[var(--text-secondary)]">{fee ? "You are in. Pay the programme fee below to open your courses." : "You are in. Pay for your membership below to open your courses."}</p>
       {plans.map((p) => (
         <label key={p._id} className={`flex cursor-pointer gap-3 rounded-[var(--radius-card)] border p-4 ${planId === p._id ? "border-[var(--accent)]" : "border-[var(--border-subtle)]"}`}>
           {plans.length > 1 && <input type="radio" name="plan" className="mt-1" checked={planId === p._id} onChange={() => { setPlanId(p._id); }} />}
           <span className="flex-1">
             <span className="flex flex-wrap items-baseline justify-between gap-2"><b className="text-base">{p.name}</b><span className="text-lg font-semibold">{p.priceCents > 0 ? formatPrice(p.priceCents, p.currency) : "Free"}</span></span>
             {p.description && <span className="mt-1 block text-[var(--text-secondary)]">{p.description}</span>}
-            {p.durationDays > 0 && <span className="mt-1 block text-[var(--text-secondary)]">{p.durationDays >= 365 && p.durationDays % 365 === 0 ? `${p.durationDays / 365} year${p.durationDays === 365 ? "" : "s"}` : `${p.durationDays} days`} of membership</span>}
+            {p.kind === "programme"
+              ? <span className="mt-1 block text-[var(--text-secondary)]">Programme fee · {p.lifetime ? "your courses stay open for life" : `your courses stay open for ${p.validity ?? `${p.durationDays} days`}`}</span>
+              : p.durationDays > 0 && <span className="mt-1 block text-[var(--text-secondary)]">{p.durationDays >= 365 && p.durationDays % 365 === 0 ? `${p.durationDays / 365} year${p.durationDays === 365 ? "" : "s"}` : `${p.durationDays} days`} of membership</span>}
           </span>
         </label>
       ))}
       {error && <p role="alert" className="text-[var(--danger,#dc2626)]">{error}</p>}
-      <div><Button onClick={start} disabled={busy || !planId}>{busy ? "Please wait…" : "Pay now"}</Button></div>
+      <div><Button onClick={start} disabled={busy || !planId}>{busy ? "Please wait…" : fee ? "Pay programme fee" : "Pay now"}</Button></div>
     </div>
   );
 }

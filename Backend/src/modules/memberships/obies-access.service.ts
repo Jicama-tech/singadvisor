@@ -14,6 +14,9 @@ import { Admission, AdmissionDocument } from './admissions/entities/admission.en
  * a failed call is remembered on the row (`failed`) and the retry sweep calls the very same method again, so an OBIES outage or restart
  * loses nothing. Only active where OBIES_API_URL and OBIES_ACCESS_KEY are set; otherwise it does nothing.
  */
+/** What a programme is sold for in OBIES: the price, how long it stays open, and the OBIES plan that opens its courses. */
+export type ProgrammeFee = { planId: string; priceCents: number; currency: string; lifetime: boolean; validity: string; durationDays: number };
+
 @Injectable()
 export class ObiesAccessService {
   private readonly logger = new Logger(ObiesAccessService.name);
@@ -63,7 +66,7 @@ export class ObiesAccessService {
   }
 
   /** The OBIES programmes (tracks) an applicant can choose between. */
-  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string; tests?: { id: string; title: string; kind: string; draft?: boolean }[] }[] }[]> {
+  async listProgrammes(): Promise<{ id: string; name: string; courses?: { id: string; title: string; tests?: { id: string; title: string; kind: string; draft?: boolean }[] }[]; fee?: ProgrammeFee | null }[]> {
     if (!this.enabled) return [];
     return this.call('GET', '/membership-access/programmes');
   }

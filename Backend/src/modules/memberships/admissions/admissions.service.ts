@@ -125,7 +125,7 @@ export class AdmissionsService {
     const who = await this.identify(dto);
     const doc = await this.model.findOne({ email: who.email }).exec();
     if (!doc || doc.stage !== 'ready') throw new ForbiddenException('Your application is not ready for payment yet.');
-    return { email: who.email, googleSub: who.googleSub, name: doc.name || who.name, phone: doc.phone };
+    return { email: who.email, googleSub: who.googleSub, name: doc.name || who.name, phone: doc.phone, trackIds: doc.trackIds ?? [] };
   }
 
   async mine(dto: MineDto) {

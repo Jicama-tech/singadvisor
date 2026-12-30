@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -59,6 +60,13 @@ export class MembershipsController {
   @Post('plans/:planId/coupon')
   couponPreview(@Param('planId') planId: string, @Body() dto: CouponPreviewDto) {
     return this.service.previewCoupon(planId, dto.code);
+  }
+
+  /** Public — what an accepted applicant can pay for: the fee of the programme they applied for (or the general plans when it has none). */
+  @Post('apply-options')
+  @HttpCode(200)
+  applicantPlans(@Body() dto: StartApplicantMembershipDto) {
+    return this.service.applicantPlans(dto);
   }
 
   /** Public — an accepted applicant starts paying from the Apply page (the plan is picked for them when there is only one). */

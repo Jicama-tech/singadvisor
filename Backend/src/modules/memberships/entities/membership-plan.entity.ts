@@ -78,6 +78,13 @@ export class MembershipPlan {
   @Prop({ type: String, required: false, default: null })
   obiesPlanId!: string | null;
 
+  /**
+   * Set on the hidden plans that carry a programme's fee (kept in step with OBIES, where the fee is set). They are never listed publicly or in the
+   * plan admin: an accepted applicant is offered the fee of the programme they applied for, not a general subscription.
+   */
+  @Prop({ type: String, required: false, default: null, index: true })
+  obiesProgrammeId!: string | null;
+
   @Prop({ type: Date })
   createdAt?: Date;
 

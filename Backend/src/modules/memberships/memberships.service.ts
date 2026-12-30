@@ -16,7 +16,7 @@ import { PaynowService } from '../paynow/paynow.service';
 import { SubscribersService } from '../subscribers/subscribers.service';
 import { ANONYMOUS, memberViewer, type Viewer } from '../../common/viewer';
 import { brandedEmail, bullets, detail, emailButton, emailContactUrl, p, strong } from '../../common/email-layout';
-import { ObiesAccessService } from './obies-access.service';
+import { ObiesAccessService, type ProgrammeFee } from './obies-access.service';
 import { AdmissionsService } from './admissions/admissions.service';
 import { ImportObiesSubscribersDto } from './dto/import-obies-subscribers.dto';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
@@ -86,14 +86,14 @@ export class MembershipsService {
   /** Admin: everything, archived included — the archive is a filter in the UI,
    * not a disappearance. */
   listPlansForAdmin() {
-    return this.planModel.find().sort({ priceCents: 1, name: 1 }).exec();
+    return this.planModel.find({ obiesProgrammeId: null }).sort({ priceCents: 1, name: 1 }).exec();
   }
 
   /** Public: what is actually for sale, cheapest first. A tier the admin has
    * not published cannot be seen and (see purchase) cannot be bought. */
   listPublishedPlans() {
     return this.planModel
-      .find({ published: true, archived: { $ne: true } })
+      .find({ published: true, archived: { $ne: true }, obiesProgrammeId: null })
       .sort({ priceCents: 1, name: 1 })
       .exec();
   }
@@ -403,9 +403,9 @@ export class MembershipsService {
    */
   async startForApplicant(dto: StartApplicantMembershipDto) {
     const who = await this.admissions.readyApplicant(dto);
-    const plans = await this.listPublishedPlans();
+    const { plans } = await this.applicantOptions(who.trackIds);
     const plan = dto.planId ? plans.find((p) => String(p._id) === dto.planId) : plans.length === 1 ? plans[0] : undefined;
-    if (!plan) throw new BadRequestException(plans.length ? 'Please choose a membership plan.' : 'No membership is on sale right now. Please contact us.');
+    if (!plan) throw new BadRequestException(plans.length ? 'Please choose what to pay for.' : 'Nothing is on sale right now. Please contact us.');
     const pending = await this.model.findOne({ email: who.email, status: 'pending', planId: plan._id }).sort({ createdAt: -1 }).exec();
     if (pending) {
       // they came back and typed a coupon on a membership still waiting for payment: the same row, at the new price (never after a claim of payment)
@@ -414,6 +414,35 @@ export class MembershipsService {
       return this.membershipView(pending);
     }
     return this.createPurchase(plan, { googleSub: who.googleSub, email: who.email, name: who.name }, who.phone, null, dto.couponCode);
+  }
+
+  /**
+   * What an accepted applicant can pay for: the fee of each programme they applied for (set in OBIES: price and how long it stays open), as a hidden plan
+   * kept in step with it. A general membership plan is offered only when none of their programmes has a fee.
+   */
+  private async applicantOptions(trackIds: string[]): Promise<{ plans: MembershipPlanDocument[]; fees: Map<string, ProgrammeFee & { programmeName: string }> }> {
+    const fees = new Map<string, ProgrammeFee & { programmeName: string }>();
+    const progs = trackIds.length ? await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>) : [];
+    const plans: MembershipPlanDocument[] = [];
+    for (const pr of progs.filter((x) => trackIds.includes(x.id) && x.fee)) {
+      const fee = pr.fee!;
+      const doc = await this.planModel.findOneAndUpdate({ obiesProgrammeId: pr.id }, {
+        name: pr.name, description: '', priceCents: fee.priceCents, currency: fee.currency, durationDays: fee.durationDays, perks: [],
+        published: false, archived: false, obiesPlanId: fee.planId, obiesProgrammeId: pr.id,
+      }, { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }).exec();
+      if (doc) { plans.push(doc); fees.set(String(doc._id), { ...fee, programmeName: pr.name }); }
+    }
+    return plans.length ? { plans, fees } : { plans: await this.listPublishedPlans(), fees };
+  }
+
+  /** Public — what the accepted applicant pays for: the programme fee(s) (price and validity), or the general plans when no programme has a fee. */
+  async applicantPlans(dto: StartApplicantMembershipDto) {
+    const who = await this.admissions.readyApplicant(dto);
+    const { plans, fees } = await this.applicantOptions(who.trackIds);
+    return plans.map((p) => {
+      const f = fees.get(String(p._id));
+      return { _id: String(p._id), name: p.name, description: p.description, priceCents: p.priceCents, currency: p.currency, durationDays: p.durationDays, perks: p.perks, kind: f ? 'programme' : 'plan', lifetime: f?.lifetime ?? false, validity: f?.validity ?? null };
+    });
   }
 
   /** A membership still waiting for payment gets the coupon: the same row at the new price. Free after the coupon = active at once. Throws the coupon's own reason when it is no good. */
