@@ -8,7 +8,6 @@ type Entry = { kind: string; title: string; text: string; href: string };
 
 /** Pages that are not records but that people search for by name. */
 const PAGES: Entry[] = [
-  { kind: "Page", title: "Membership", text: "plans perks members", href: "/membership" },
   { kind: "Page", title: "Newsletter", text: "issues subscribe", href: "/newsletter" },
   { kind: "Page", title: "About us", text: "who we are team", href: "/about" },
   { kind: "Page", title: "Contact", text: "call back email whatsapp address office", href: "/contact" },

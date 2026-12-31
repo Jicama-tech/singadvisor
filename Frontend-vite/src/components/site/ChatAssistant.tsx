@@ -8,7 +8,7 @@ type Turn = { role: "user" | "assistant"; content: string; links?: { label: stri
 
 const GREETING: Turn = {
   role: "assistant",
-  content: "Hi! I can answer questions about our trainings, events, consultancy and membership, explain terms, or connect you with an adviser. What can I help with?",
+  content: "Hi! I can answer questions about our trainings, events, and consultancy, explain terms, or connect you with an adviser. What can I help with?",
 };
 const QUICK = ["What trainings do you offer?", "How can I speak to an adviser?", "Where is your office?"];
 

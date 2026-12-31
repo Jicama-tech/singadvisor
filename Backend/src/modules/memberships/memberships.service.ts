@@ -1002,7 +1002,7 @@ export class MembershipsService {
       const until = m.endDate ? formatMembershipDate(m.endDate) : '';
       this.mailMember(m, `Your ${m.planName} membership ends soon`, 'Ends soon', [
         p(`Hi ${escapeHtml(m.name)},`), p(`Your ${strong(escapeHtml(m.planName))} membership ends on ${strong(escapeHtml(until))}. Renew to keep your members-only content and training courses.`),
-        emailButton('Renew your membership', `${siteUrl()}/membership`)]);
+        emailButton('Renew your membership', `${siteUrl()}/apply`)]);
     }
     return rows.length;
   }
@@ -1027,7 +1027,7 @@ export class MembershipsService {
       p(`Hi ${escapeHtml(m.name)},`),
       p(`Thank you for choosing the ${strong(escapeHtml(m.planName))} membership. To start it, please pay by PayNow.`),
       detail('Amount:', escapeHtml(formatAmount(m.amountCents, m.currency))), detail('Reference:', escapeHtml(m.paymentRef ?? '')),
-      p('Your membership starts as soon as we confirm the payment.'), emailButton('Pay now', `${siteUrl()}/membership`)]);
+      p('Your membership starts as soon as we confirm the payment.'), emailButton('Pay now', `${siteUrl()}/apply`)]);
   }
 
   /**
@@ -1062,7 +1062,7 @@ export class MembershipsService {
     void this.obies.sync(updated);
     this.mailMember(updated, `Your ${updated.planName} membership has ended`, 'Membership ended', [
       p(`Hi ${escapeHtml(updated.name)},`), p(`Your ${strong(escapeHtml(updated.planName))} membership has ended. Thank you for being with us. You can join again any time.`),
-      emailButton('Renew your membership', `${siteUrl()}/membership`)]);
+      emailButton('Renew your membership', `${siteUrl()}/apply`)]);
     return true;
   }
 

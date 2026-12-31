@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
 import {
   GoogleGIcon,
@@ -162,16 +161,9 @@ export function MemberContentGate({
         <>
           <p className="max-w-sm text-sm text-[var(--text-secondary)]">
             {refused
-              ? `Membership opens every members-only ${noun}, and the ones we write next reach you first.`
-              : `Members-only ${noun}s open once membership is set up on this site.`}
+              ? `This ${noun} is for members only. If you think you should have access, write to us and we will look into it.`
+              : `Members-only ${noun}s are not open yet.`}
           </p>
-          <Link
-            to="/membership"
-            className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 text-[0.9375rem] font-medium text-[var(--accent-foreground)] shadow-[var(--shadow-soft)] transition-all duration-200 hover:bg-[var(--accent-hover)] hover:shadow-[var(--shadow-lift)] active:scale-[0.98]"
-          >
-            See membership plans
-            <Icon name="arrow-right" size={16} />
-          </Link>
           {refused && (
             <button
               type="button"
@@ -207,12 +199,6 @@ export function MemberContentGate({
             <GoogleGIcon />
             We only read your name and email address.
           </p>
-          <Link
-            to="/membership"
-            className="text-sm font-medium text-[var(--accent)] hover:underline"
-          >
-            Not a member yet? See the plans
-          </Link>
         </>
       )}
 

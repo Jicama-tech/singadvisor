@@ -16,7 +16,6 @@ const AdminLogin = lazy(() => import("@/pages/admin/AdminLogin"));
 const AdminLayout = lazy(() => import("@/components/admin/AdminLayout"));
 const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"));
 const ConsultancyList = lazy(() => import("@/pages/admin/ConsultancyList"));
-const MembershipPage = lazy(() => import("@/pages/public/MembershipPage"));
 const ApplyPage = lazy(() => import("@/pages/public/ApplyPage"));
 const CrmHome = lazy(() => import("@/pages/admin/CrmHome"));
 const MembershipsList = lazy(() => import("@/pages/admin/MembershipsList"));
@@ -98,7 +97,7 @@ export default function App() {
         <Route path="/blog/:slug" element={<BlogDetail />} />
         <Route path="/newsletter" element={<NewsletterIndex />} />
         <Route path="/newsletter/:slug" element={<NewsletterDetail />} />
-        <Route path="/membership" element={<MembershipPage />} />
+        <Route path="/membership" element={<Navigate to="/" replace />} />
         <Route path="/apply" element={<ApplyPage />} />
 
         {/* ---- admin dashboard -------------------------------------------- */}

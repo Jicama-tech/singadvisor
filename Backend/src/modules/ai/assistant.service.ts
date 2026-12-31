@@ -10,7 +10,6 @@ const SITE_FACTS = `SingAdvisor is a Singapore learning and consultancy practice
 - Consultancy engagements — /consultancy
 - Careers — /careers
 - Blog — /blog, Newsletter — /newsletter
-- Membership plans with perks — /membership
 - About — /about, Contact / call-back / consultation enquiries — /contact
 Office: 2 Kallang Avenue, #08-16, CT Hub, Singapore 339407 (visits by appointment).`;
 
@@ -21,7 +20,6 @@ const TOPICS: { match: RegExp; answer: string; links: { label: string; href: str
   { match: /event|talk|carnival|seminar|webinar/i, answer: 'Our events page lists upcoming and past events, with dates, venues and registration.', links: [{ label: 'See events', href: '/events' }] },
   { match: /consult|advis|advice|book|appointment|venkat|meet/i, answer: 'Our consultancy team can help. See the consultancy services, or send us an enquiry and an adviser will get back to you.', links: [{ label: 'Consultancy', href: '/consultancy' }, { label: 'Send an enquiry', href: '/contact' }] },
   { match: /career|job|hiring|vacanc|work with/i, answer: 'We are hiring. Open roles and how to apply are on the careers page.', links: [{ label: 'View careers', href: '/careers' }] },
-  { match: /member|plan|perk|subscri/i, answer: 'Membership gives you members-only articles and other perks. See the plans and pick one.', links: [{ label: 'Membership plans', href: '/membership' }] },
   { match: /blog|article|newsletter|read/i, answer: 'Our blog and newsletter cover saving, planning and getting more out of what you learn.', links: [{ label: 'Read the blog', href: '/blog' }, { label: 'Newsletter', href: '/newsletter' }] },
   { match: /where|address|location|office|find you|visit/i, answer: 'Our office is at 2 Kallang Avenue, #08-16, CT Hub, Singapore 339407. Visits are by appointment.', links: [{ label: 'Contact us', href: '/contact' }] },
   { match: /contact|email|phone|call|whatsapp|reach|human|adviser|advisor|person|speak/i, answer: 'Leave your details and we will call or WhatsApp you back, or message us directly.', links: [{ label: 'Contact us', href: '/contact' }] },
@@ -40,7 +38,7 @@ export class AssistantService {
     const hit = TOPICS.find((t) => t.match.test(message));
     if (hit) return { reply: hit.answer, links: hit.links, adviser: /human|adviser|advisor|person|speak|call/i.test(message) };
     return {
-      reply: "I can point you to trainings, events, consultancy, careers, membership or our contact details. What are you looking for? If you'd rather speak to an adviser, I can connect you.",
+      reply: "I can point you to trainings, events, consultancy, careers or our contact details. What are you looking for? If you'd rather speak to an adviser, I can connect you.",
       links: [{ label: 'Talk to an adviser', href: '/contact' }],
       adviser: true,
     };
