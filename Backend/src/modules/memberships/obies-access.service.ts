@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Membership, MembershipDocument } from './entities/membership.entity';
 import { Admission, AdmissionDocument } from './admissions/entities/admission.entity';
+import { MembershipPlan, MembershipPlanDocument } from './entities/membership-plan.entity';
 
 /**
  * Keeps OBIES (the training store) in step with memberships. Students are managed and pay here; OBIES only serves the courses, and it
@@ -24,6 +25,7 @@ export class ObiesAccessService {
   constructor(
     @InjectModel(Membership.name) private readonly model: Model<MembershipDocument>,
     @InjectModel(Admission.name) private readonly admissions: Model<AdmissionDocument>,
+    @InjectModel(MembershipPlan.name) private readonly plans: Model<MembershipPlanDocument>,
     private readonly config: ConfigService,
   ) {}
 
@@ -32,9 +34,23 @@ export class ObiesAccessService {
   get enabled(): boolean { return !!(this.base && this.key); }
 
   /** An applicant's courses open only once the application is approved (enrolled); a membership bought without needing one is not held up. */
-  private async admitted(m: Pick<Membership, 'email' | 'needsApplication'>): Promise<boolean> {
+  private async admitted(m: Pick<Membership, 'email' | 'needsApplication' | 'planId'>): Promise<boolean> {
     if (!m.needsApplication) return true;
-    return !!(await this.admissions.exists({ email: m.email.toLowerCase(), stage: 'enrolled' }).exec());
+    const pid = await this.programmeOf(m);
+    return !!(await this.admissions.exists({ email: m.email.toLowerCase(), stage: 'enrolled', ...(pid ? { trackIds: pid } : {}) }).exec());
+  }
+
+  /** The programme this membership is the fee for (null for a general plan). */
+  private async programmeOf(m: Pick<Membership, 'planId'>): Promise<string | null> {
+    const plan = m.planId ? await this.plans.findById(m.planId).select('obiesProgrammeId').lean().exec().catch(() => null) : null;
+    return plan?.obiesProgrammeId ?? null;
+  }
+
+  /** The application this membership belongs to: one that covers its programme, else the latest one that was not declined. */
+  private async admissionFor(m: Pick<Membership, 'email' | 'planId'>) {
+    const docs = await this.admissions.find({ email: m.email.toLowerCase(), stage: { $ne: 'declined' } }).sort({ createdAt: -1 }).lean().exec();
+    const pid = await this.programmeOf(m);
+    return (pid && docs.find((d) => d.trackIds?.includes(pid))) || docs[0] || null;
   }
 
   /** Should this membership be open in OBIES right now? */
@@ -92,20 +108,20 @@ export class ObiesAccessService {
   }
 
   /** The tracks this person was accepted into (so only those courses open), if they applied here. */
-  private async tracksFor(email: string): Promise<string[]> {
-    const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();
+  private async tracksFor(m: Pick<Membership, 'email' | 'planId'>): Promise<string[]> {
+    const a = await this.admissionFor(m);
     return a?.trackIds?.length ? a.trackIds : [];
   }
 
   /** The courses staff chose to make exam-optional for this person (only known for people who applied here; undefined = leave as it is). */
-  private async exemptFor(email: string): Promise<string[] | undefined> {
-    const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();
+  private async exemptFor(m: Pick<Membership, 'email' | 'planId'>): Promise<string[] | undefined> {
+    const a = await this.admissionFor(m);
     return a ? a.examExemptCourseIds ?? [] : undefined;
   }
 
   /** The single tests/assignments staff made optional for this person (undefined = leave as it is). */
-  private async optionalTestsFor(email: string): Promise<string[] | undefined> {
-    const a = await this.admissions.findOne({ email: email.toLowerCase(), stage: { $ne: 'declined' } }).lean().exec();
+  private async optionalTestsFor(m: Pick<Membership, 'email' | 'planId'>): Promise<string[] | undefined> {
+    const a = await this.admissionFor(m);
     return a ? a.optionalTestIds ?? [] : undefined;
   }
 
@@ -126,9 +142,9 @@ export class ObiesAccessService {
     if (!want && m.obiesSyncState !== 'granted' && m.obiesSyncState !== 'failed') return;
     try {
       if (want) {
-        const programmeIds = await this.tracksFor(m.email);
-        const exempt = await this.exemptFor(m.email);
-        const optionalTests = await this.optionalTestsFor(m.email);
+        const programmeIds = await this.tracksFor(m);
+        const exempt = await this.exemptFor(m);
+        const optionalTests = await this.optionalTestsFor(m);
         await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), ...(exempt ? { examExemptCourseIds: exempt } : {}), ...(optionalTests ? { optionalTestIds: optionalTests } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'granted', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
       } else {

@@ -726,7 +726,8 @@ export class MembershipsService {
     }
     // an applicant who was ready is now enrolled, and then (or at once, for everyone else) the courses open in OBIES (retried if it cannot be reached)
     // awaited, so an applicant who pays with a 100% coupon is already 'enrolled' when the page asks again straight after
-    await this.admissions.onMembershipActive(activated.email).catch(() => undefined);
+    const feeFor = await this.planModel.findById(activated.planId).select('obiesProgrammeId').lean().exec().catch(() => null);
+    await this.admissions.onMembershipActive(activated.email, feeFor?.obiesProgrammeId ?? null).catch(() => undefined);
     void this.obies.sync(activated);
     void this.sendWelcome(activated);
     return activated;

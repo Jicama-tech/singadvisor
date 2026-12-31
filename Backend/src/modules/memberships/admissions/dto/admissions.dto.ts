@@ -26,6 +26,8 @@ export class MineDto {
   @IsOptional() @IsString() credential?: string;
   @IsOptional() @IsString() @MaxLength(2000) handoff?: string;
   @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+  /** which programme's application to answer about (a person can apply for several, one application each) */
+  @IsOptional() @IsString() @MaxLength(64) programmeId?: string;
 }
 
 export class ScheduleInterviewDto {

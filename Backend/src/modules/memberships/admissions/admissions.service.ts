@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -8,6 +8,7 @@ import { MailService } from '../../mail/mail.service';
 import { CrmService } from '../../crm/crm.service';
 import { ObiesAccessService } from '../obies-access.service';
 import { Membership, MembershipDocument } from '../entities/membership.entity';
+import { MembershipPlan, MembershipPlanDocument } from '../entities/membership-plan.entity';
 import { Admission, AdmissionDocument, AdmissionStage } from './entities/admission.entity';
 import { ApplyDto, DeclineDto, MineDto, ScheduleInterviewDto } from './dto/admissions.dto';
 
@@ -31,17 +32,37 @@ const siteUrl = () => (process.env.SITE_URL || 'https://singadvisor.com').replac
  * student, meeting and payment is managed from this site; OBIES only opens the courses of the tracks they were accepted into.
  */
 @Injectable()
-export class AdmissionsService {
+export class AdmissionsService implements OnModuleInit {
   private readonly logger = new Logger(AdmissionsService.name);
 
   constructor(
     @InjectModel(Admission.name) private readonly model: Model<AdmissionDocument>,
     @InjectModel(Membership.name) private readonly memberships: Model<MembershipDocument>,
+    @InjectModel(MembershipPlan.name) private readonly plans: Model<MembershipPlanDocument>,
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly crm: CrmService,
     private readonly obies: ObiesAccessService,
   ) {}
+
+  /** A person can apply for several programmes, one application each, so the old one-application-per-email index has to go. Safe to run on every start. */
+  async onModuleInit() {
+    try {
+      const old = (await this.model.collection.indexes()).find((i) => i.name === 'email_1' && i.unique);
+      if (!old) return;
+      await this.model.collection.dropIndex('email_1');
+      await this.model.collection.createIndex({ email: 1 });
+      this.logger.log('Applications: one-per-email index replaced by a plain email index');
+    } catch (err) { this.logger.warn(`Could not check the applications index: ${(err as Error)?.message}`); }
+  }
+
+  /** The active membership that pays for these tracks: the one whose plan is a fee for one of them, or a general plan (no programme). */
+  private async paidFor(email: string, trackIds: string[]): Promise<MembershipDocument | null> {
+    const ms = await this.memberships.find({ email, status: 'active', endDate: { $gt: new Date() } }).sort({ createdAt: -1 }).exec();
+    if (!ms.length) return null;
+    const plans = new Map((await this.plans.find({ _id: { $in: ms.map((m) => m.planId) } }).exec()).map((x) => [String(x._id), x]));
+    return ms.find((m) => { const pid = plans.get(String(m.planId))?.obiesProgrammeId; return !pid || trackIds.includes(pid); }) ?? null;
+  }
 
   /** Who is asking: from a verified Google token where Google sign-in is configured, else the typed address (same rule as memberships). */
   private async identify(dto: { credential?: string; handoff?: string; email?: string; name?: string }): Promise<{ googleSub: string | null; email: string; name: string }> {
@@ -96,8 +117,10 @@ export class AdmissionsService {
     };
     const fields = { googleSub: who.googleSub, name: dto.name.trim(), phone: dto.phone.trim(), details, trackIds, trackNames: trackIds.map((id) => byId.get(id)!), answers };
 
-    const existing = await this.model.findOne({ email: who.email }).exec();
-    if (existing && existing.stage !== 'declined') throw new ConflictException('You have already applied. Check the status of your application instead.');
+    // one application per programme: a new programme is a new application, the same programme again is refused unless the last one was declined
+    const overlapping = (await this.model.find({ email: who.email }).exec()).filter((x) => x.trackIds.some((id) => trackIds.includes(id)));
+    if (overlapping.some((x) => x.stage !== 'declined')) throw new ConflictException('You have already applied for this programme. Check the status of your application instead.');
+    const existing = overlapping[0] ?? null;
     let doc: AdmissionDocument;
     if (existing) { // a declined applicant may apply again
       Object.assign(existing, fields, { stage: 'review', submittedAt: new Date(), interview: null, declineReason: null });
@@ -121,23 +144,33 @@ export class AdmissionsService {
   }
 
   /** An applicant whose application is ready for payment: who they are and what they gave us. Anyone else is refused. */
-  async readyApplicant(dto: { credential?: string; handoff?: string; email?: string }) {
+  async readyApplicant(dto: { credential?: string; handoff?: string; email?: string; programmeId?: string }) {
     const who = await this.identify(dto);
-    const doc = await this.model.findOne({ email: who.email }).exec();
-    if (!doc || doc.stage !== 'ready') throw new ForbiddenException('Your application is not ready for payment yet.');
+    const ready = await this.model.find({ email: who.email, stage: 'ready' }).sort({ updatedAt: -1 }).exec();
+    const doc = dto.programmeId ? ready.find((x) => x.trackIds.includes(dto.programmeId!)) : ready[0];
+    if (!doc) throw new ForbiddenException('Your application is not ready for payment yet.');
     return { email: who.email, googleSub: who.googleSub, name: doc.name || who.name, phone: doc.phone, trackIds: doc.trackIds ?? [] };
   }
 
   async mine(dto: MineDto) {
     const who = await this.identify(dto);
-    const doc = await this.model.findOne({ email: who.email }).exec();
-    return { who: { email: who.email, name: who.name }, application: doc ? this.view(doc) : null };
+    const docs = await this.model.find({ email: who.email }).sort({ createdAt: -1 }).exec();
+    // the one asked about (a programme), else the one waiting for payment, else the latest
+    const doc = dto.programmeId ? docs.find((x) => x.trackIds.includes(dto.programmeId!)) : docs.find((x) => x.stage === 'ready') ?? docs[0];
+    // what they gave us before, so a new application starts filled in (consents are not carried over: they tick them again)
+    const last = docs[0];
+    const { consentInterview: _ci, consentPdpa: _cp, ...answers } = (last?.answers ?? {}) as Record<string, string>;
+    return {
+      who: { email: who.email, name: who.name }, application: doc ? this.view(doc) : null,
+      applications: docs.map((x) => ({ trackIds: x.trackIds, trackNames: x.trackNames, stage: x.stage, stageLabel: STAGE_LABEL[x.stage] })),
+      profile: last ? { name: last.name, phone: last.phone, details: last.details ?? {}, answers } : null,
+    };
   }
 
   /** What the applicant sees about their own application. */
   private view(a: AdmissionDocument) {
     return {
-      stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt, trackNames: a.trackNames,
+      stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt, trackNames: a.trackNames, trackIds: a.trackIds,
       interview: a.interview, declineReason: a.stage === 'declined' ? a.declineReason : null,
     };
   }
@@ -150,8 +183,9 @@ export class AdmissionsService {
     for (const s of Object.keys(STAGE_LABEL)) counts[s] = await this.model.countDocuments({ stage: s }).exec();
     // the membership each applicant has taken (awaiting payment, or already active), so staff can confirm the payment from here
     const mems = await this.memberships.find({ email: { $in: rows.map((a) => a.email) }, status: { $in: ['pending', 'active'] } }).sort({ createdAt: -1 }).exec();
-    const memberOf = new Map<string, MembershipDocument>();
-    for (const mm of mems) if (!memberOf.has(mm.email)) memberOf.set(mm.email, mm);
+    const planOf = new Map((await this.plans.find({ _id: { $in: mems.map((x) => x.planId) } }).exec()).map((x) => [String(x._id), x]));
+    // a person with several applications has a fee per programme: show each application the membership that pays for it
+    const membershipOf = (a: AdmissionDocument) => mems.find((mm) => { if (mm.email !== a.email) return false; const pid = planOf.get(String(mm.planId))?.obiesProgrammeId; return !pid || a.trackIds.includes(pid); });
     // the courses of each track, so staff can make some exams optional
     const progs = await this.obies.listProgrammes().catch(() => [] as Awaited<ReturnType<ObiesAccessService['listProgrammes']>>);
     const trackCourses: Record<string, { id: string; title: string; tests?: { id: string; title: string; kind: string; draft?: boolean }[] }[]> = {};
@@ -162,7 +196,7 @@ export class AdmissionsService {
       items: rows.map((a) => ({
         id: String(a._id), trackIds: a.trackIds, examExemptCourseIds: a.examExemptCourseIds ?? [], optionalTestIds: a.optionalTestIds ?? [], name: a.name, email: a.email, phone: a.phone, stage: a.stage, stageLabel: STAGE_LABEL[a.stage], submittedAt: a.submittedAt,
         trackNames: a.trackNames, details: a.details, answers: a.answers, interview: a.interview, declineReason: a.declineReason, history: a.history,
-        membership: ((mm) => (mm ? { id: String(mm._id), planName: mm.planName, amountCents: mm.amountCents, currency: mm.currency, status: mm.status, paymentStatus: mm.paymentStatus, paymentRef: mm.paymentRef } : null))(memberOf.get(a.email)),
+        membership: ((mm) => (mm ? { id: String(mm._id), planName: mm.planName, amountCents: mm.amountCents, currency: mm.currency, status: mm.status, paymentStatus: mm.paymentStatus, paymentRef: mm.paymentRef } : null))(membershipOf(a)),
       })),
     };
   }
@@ -211,7 +245,7 @@ export class AdmissionsService {
     const skipped = !cur.interview;
     const a = await this.move(cur, ['review', 'interview'], 'ready', skipped ? 'ready to enrol (interview skipped)' : 'ready to enrol', by);
     // they paid first: approved means they start now, with no second payment
-    const paid = await this.memberships.findOne({ email: a.email, status: 'active', endDate: { $gt: new Date() } }).exec();
+    const paid = await this.paidFor(a.email, a.trackIds);
     if (paid) {
       a.stage = 'enrolled';
       a.history.push({ action: 'enrolled', at: new Date(), by: 'system', note: 'membership already paid' });
@@ -248,7 +282,7 @@ export class AdmissionsService {
     a.history.push({ action: 'exam choices saved', at: new Date(), by, note: parts.length ? parts.join(', ') : 'all exams and tests required' });
     await a.save();
     if (a.stage === 'enrolled') {
-      const m = await this.memberships.findOne({ email: a.email, status: 'active', endDate: { $gt: new Date() } }).exec();
+      const m = await this.paidFor(a.email, a.trackIds);
       if (m) void this.obies.sync(m);
     }
     return a;
@@ -265,8 +299,9 @@ export class AdmissionsService {
   }
 
   /** A membership just became active: if this person applied and was ready, they are now enrolled. */
-  async onMembershipActive(email: string): Promise<void> {
-    const a = await this.model.findOne({ email: email.toLowerCase(), stage: 'ready' }).exec();
+  async onMembershipActive(email: string, programmeId?: string | null): Promise<void> {
+    const ready = await this.model.find({ email: email.toLowerCase(), stage: 'ready' }).sort({ updatedAt: -1 }).exec();
+    const a = programmeId ? ready.find((x) => x.trackIds.includes(programmeId)) : ready[0];
     if (!a) return;
     a.stage = 'enrolled';
     a.history.push({ action: 'enrolled', at: new Date(), by: 'system', note: 'membership active' });

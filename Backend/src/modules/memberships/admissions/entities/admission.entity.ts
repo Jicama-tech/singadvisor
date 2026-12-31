@@ -19,7 +19,7 @@ const AdmissionEventSchema = SchemaFactory.createForClass(AdmissionEvent);
 /** One application to join the programme, made on this site and kept here for good. */
 @Schema({ timestamps: true, collection: 'admissions' })
 export class Admission {
-  @Prop({ type: String, required: true, lowercase: true, trim: true, unique: true, index: true })
+  @Prop({ type: String, required: true, lowercase: true, trim: true, index: true })
   email!: string;
 
   /** set when the address came out of a verified Google sign-in */

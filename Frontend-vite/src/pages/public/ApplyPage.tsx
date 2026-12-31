@@ -15,12 +15,19 @@ import { formatPrice } from "@/lib/utils";
 
 type Track = { id: string; name: string };
 type Status = {
+  trackIds?: string[];
   stage: "review" | "interview" | "ready" | "enrolled" | "declined";
   stageLabel: string;
   trackNames: string[];
   interview: { at: string; durationMin: number; link: string | null; note: string | null } | null;
   declineReason: string | null;
 } | null;
+type Mine = {
+  who: { email: string; name: string };
+  application: Status;
+  applications?: { trackIds: string[]; trackNames: string[]; stage: string; stageLabel: string }[];
+  profile?: { name: string; phone: string; details: Record<string, string>; answers: Record<string, string> } | null;
+};
 
 const AVAILABILITY = ["Full Time", "Part Time", "Number of Hours per day", "any restrictions"];
 /** The levels offered in the Class dropdown, the youngest age each is open to, and whether a parent or guardian is required (the same rules are checked on the server). */
@@ -140,11 +147,16 @@ export default function ApplyPage() {
   const [status, setStatus] = useState<Status | undefined>(undefined); // undefined = not asked yet
   const [tracks, setTracks] = useState<Track[]>([]);
   const [reapply, setReapply] = useState(false);
+  // arriving from "Get this programme": the programme being applied for (kept when the sign-in note is taken out of the address)
+  const [programme] = useState<string>(() => new URLSearchParams(window.location.search).get("programme") ?? "");
+  const [another, setAnother] = useState(false);
+  const [applications, setApplications] = useState<NonNullable<Mine["applications"]>>([]);
+  const [prefilled, setPrefilled] = useState(false);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [d, setD] = useState<Record<string, string>>({});
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(() => { const q = new URLSearchParams(window.location.search).get("programme"); return q ? [q] : []; });
   const [why, setWhy] = useState("");
   const [availability, setAvailability] = useState("");
   const [restrictions, setRestrictions] = useState("");
@@ -159,7 +171,7 @@ export default function ApplyPage() {
 
   // the signed note is single-visit: take it out of the address bar so it is not kept in history or shared
   useEffect(() => {
-    if (handoff) window.history.replaceState(null, "", window.location.pathname);
+    if (handoff) { const u = new URL(window.location.href); u.searchParams.delete("sso"); window.history.replaceState(null, "", u.pathname + u.search); }
   }, [handoff]);
 
   useEffect(() => {
@@ -174,8 +186,8 @@ export default function ApplyPage() {
     if (!who) { setStatus(undefined); return; }
     if (!gated && !handoff) return; // typed address: asked on demand
     let cancelled = false;
-    post<{ who: { email: string; name: string }; application: Status }>("/admissions/mine", who)
-      .then((r) => { if (cancelled) return; setStatus(r.application ?? null); if (r.who.name) setName((n) => n || r.who.name); })
+    post<Mine>("/admissions/mine", { ...who, programmeId: programme || undefined })
+      .then((r) => { if (cancelled) return; setStatus(r.application ?? null); applyMine(r); if (r.who.name) setName((n) => n || r.who.name); })
       .catch(() => { if (!cancelled) { setStatus(null); if (handoff) { setHandoff(null); setSignInError("Your sign-in has expired. Please sign in again."); } } });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -184,13 +196,26 @@ export default function ApplyPage() {
   /** after a payment (or a 100% coupon) went through: ask again, so the progress line moves to Enrolled */
   async function refreshStatus() {
     if (!who) return;
-    try { setStatus((await post<{ application: Status }>("/admissions/mine", who)).application ?? null); } catch { /* the page keeps showing the payment panel */ }
+    try { const r = await post<Mine>("/admissions/mine", { ...who, programmeId: programme || undefined }); setStatus(r.application ?? null); setApplications(r.applications ?? []); } catch { /* the page keeps showing the payment panel */ }
+  }
+
+  /** Keep the list of their applications, and start a new application filled in from what they gave last time (they can change any of it). */
+  function applyMine(r: Mine) {
+    setApplications(r.applications ?? []);
+    const pr = r.profile;
+    if (!pr || prefilled) return;
+    setPrefilled(true);
+    setName((n) => n || pr.name); setPhone((v) => v || pr.phone);
+    setD((x) => ({ ...pr.details, ...x }));
+    const a = pr.answers ?? {};
+    setWhy((v) => v || a.why || ""); setAvailability((v) => v || a.availability || ""); setRestrictions((v) => v || a.restrictions || "");
+    setPrior((v) => v || a.prior || ""); setPriorDetails((v) => v || a.priorDetails || "");
   }
 
   async function checkTyped() {
     if (!who) return;
     setBusy(true);
-    try { setStatus((await post<{ application: Status }>("/admissions/mine", who)).application ?? null); } catch { setStatus(null); } finally { setBusy(false); }
+    try { const r = await post<Mine>("/admissions/mine", { ...who, programmeId: programme || undefined }); setStatus(r.application ?? null); applyMine(r); } catch { setStatus(null); } finally { setBusy(false); }
   }
 
   async function submit(e: React.FormEvent) {
@@ -212,13 +237,16 @@ export default function ApplyPage() {
       const s = await post<Status>("/admissions/apply", {
         ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP,
       });
-      setStatus(s); setReapply(false);
+      setStatus(s); setReapply(false); setAnother(false);
+      void refreshStatus();
     } catch (err) {
       setError((err as Error).message);
     } finally { setBusy(false); }
   }
 
-  const showForm = who && status !== undefined && (status === null || (status.stage === "declined" && reapply));
+  const showForm = who && status !== undefined && (status === null || (status.stage === "declined" && reapply) || another);
+  // programmes they have not applied for yet (a declined one can be applied for again)
+  const open = tracks.filter((t) => !applications.some((a) => a.stage !== "declined" && a.trackIds.includes(t.id)));
   // under 16 (worked out from the date of birth): the parent or guardian details are required
   const ageOf = (dob?: string) => { if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return null; const b = new Date(`${dob}T00:00:00`); if (Number.isNaN(b.getTime())) return null; const n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
   const age = ageOf(d.dob);
@@ -289,9 +317,22 @@ export default function ApplyPage() {
                   </div>
                 ) : <p className="text-sm text-[var(--text-secondary)]">Your application was accepted. We will email you a time for a short interview.</p>
               )}
-              {status.stage === "ready" && who && <PayForMembership who={who} onEnrolled={refreshStatus} />}
+              {status.stage === "ready" && who && <PayForMembership who={{ ...who, programmeId: programme || status.trackIds?.[0] }} onEnrolled={refreshStatus} />}
               {status.stage === "enrolled" && (
                 <div className="text-sm"><p className="text-[var(--text-secondary)]">You are enrolled. Welcome! Your courses are open.</p><div className="mt-3"><ButtonLink to="/trainings">Go to your courses</ButtonLink></div></div>
+              )}
+              {status.stage !== "declined" && (applications.length > 1 || open.length > 0) && (
+                <div className="border-t border-[var(--border-subtle)] pt-4 text-sm">
+                  {applications.length > 1 && (
+                    <ul className="mb-3 flex flex-col gap-1 text-[var(--text-secondary)]">
+                      {applications.map((a, i) => <li key={i}><b className="text-[var(--text-primary)]">{a.trackNames.join(", ")}</b> · {a.stageLabel}</li>)}
+                    </ul>
+                  )}
+                  {open.length > 0 && (<>
+                    <p className="text-[var(--text-secondary)]">Want to join another programme too? Your details are filled in already, so you only check them and send.</p>
+                    <div className="mt-3"><Button variant="secondary" onClick={() => { setAnother(true); setPicked([]); setCI(false); setCP(false); }}>Apply for another programme</Button></div>
+                  </>)}
+                </div>
               )}
               {status.stage === "declined" && (
                 <div className="text-sm">
@@ -308,20 +349,20 @@ export default function ApplyPage() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Full name" htmlFor="ap-name" required><Input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
                   <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
-                  <Field label="Date of birth" htmlFor="ap-dob" required><Input id="ap-dob" type="date" required max={today} min="1920-01-01" onChange={set("dob")} /></Field>
+                  <Field label="Date of birth" htmlFor="ap-dob" required><Input id="ap-dob" type="date" required max={today} min="1920-01-01" value={d.dob ?? ""} onChange={set("dob")} /></Field>
                   <Field label="Class" htmlFor="ap-grade" required hint={age !== null && age < CLASS_LEVELS[0].minAge ? `Applications are open from age ${CLASS_LEVELS[0].minAge}.` : undefined}><Select id="ap-grade" required value={d.grade ?? ""} disabled={age === null} onChange={(e) => setD((x) => ({ ...x, grade: e.target.value }))}><option value="">{age === null ? "Enter your date of birth first" : "Choose your level"}</option>{CLASS_LEVELS.map((c) => { const tooYoung = age !== null && age < c.minAge; return <option key={c.name} value={c.name} disabled={tooYoung}>{tooYoung ? `${c.name} (from age ${c.minAge})` : c.name}</option>; })}</Select></Field>
-                  <Field label="School" htmlFor="ap-school"><Input id="ap-school" onChange={set("school")} /></Field>
-                  <Field label="City" htmlFor="ap-city"><Input id="ap-city" onChange={set("city")} /></Field>
+                  <Field label="School" htmlFor="ap-school"><Input id="ap-school" value={d.school ?? ""} onChange={set("school")} /></Field>
+                  <Field label="City" htmlFor="ap-city"><Input id="ap-city" value={d.city ?? ""} onChange={set("city")} /></Field>
                 </div>
               </Block>
 
               <Block title="Parent / guardian" hint={minor ? "Required, because you are under 16." : level?.parent ? "Required for Primary and Secondary students." : "Required if you are under 16, or in Primary or Secondary. Enter your date of birth and class above first."}>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Name" htmlFor="ap-pn" required={parentRequired}><Input id="ap-pn" required={parentRequired} onChange={set("parentName")} /></Field>
-                  <Field label="Email" htmlFor="ap-pe" required={parentRequired}><Input id="ap-pe" type="email" required={parentRequired} onChange={set("parentEmail")} /></Field>
+                  <Field label="Name" htmlFor="ap-pn" required={parentRequired}><Input id="ap-pn" required={parentRequired} value={d.parentName ?? ""} onChange={set("parentName")} /></Field>
+                  <Field label="Email" htmlFor="ap-pe" required={parentRequired}><Input id="ap-pe" type="email" required={parentRequired} value={d.parentEmail ?? ""} onChange={set("parentEmail")} /></Field>
                   <PhoneField name="parentPhone" label="Phone" required={parentRequired} value={d.parentPhone ?? ""} onChange={(v) => setD((x) => ({ ...x, parentPhone: v }))} />
                   <Field label="Relationship" htmlFor="ap-pr" required={parentRequired}>
-                    <Select id="ap-pr" required={parentRequired} onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))} defaultValue=""><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
+                    <Select id="ap-pr" required={parentRequired} value={d.parentRelation ?? ""} onChange={(e) => setD((x) => ({ ...x, parentRelation: e.target.value }))}><option value="">Choose</option>{["Mother", "Father", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}</Select>
                   </Field>
                 </div>
               </Block>
@@ -330,7 +371,7 @@ export default function ApplyPage() {
                 <Field label="Which internship track(s) are you interested in?" htmlFor="ap-tracks" required>
                 <div id="ap-tracks" className="flex flex-col gap-3">
                   {tracks.length === 0 && <p className="text-sm text-[var(--text-muted)]">Tracks could not be loaded. Please try again shortly.</p>}
-                  {tracks.map((t) => (
+                  {(another || programme ? open : tracks).map((t) => (
                     <label key={t.id} className={`${CHECK_ROW} items-center ${picked.includes(t.id) ? "border-[var(--accent)] bg-[var(--surface-sunken)]" : ""}`}>
                       <input type="checkbox" className="h-4 w-4 shrink-0" checked={picked.includes(t.id)} onChange={(e) => setPicked((x) => e.target.checked ? [...x, t.id] : x.filter((i) => i !== t.id))} />
                       {t.name}
