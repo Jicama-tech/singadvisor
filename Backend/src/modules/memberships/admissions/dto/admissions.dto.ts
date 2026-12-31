@@ -20,6 +20,8 @@ export class ApplyDto {
   @IsOptional() @IsString() @MaxLength(1000) priorDetails?: string;
   @IsBoolean() consentInterview!: boolean;
   @IsBoolean() consentPdpa!: boolean;
+  /** optional: the applicant would like a coupon code (a choice, not an agreement) */
+  @IsOptional() @IsBoolean() couponOptIn?: boolean;
 }
 
 export class MineDto {

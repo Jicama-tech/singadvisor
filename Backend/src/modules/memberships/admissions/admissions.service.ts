@@ -113,7 +113,7 @@ export class AdmissionsService implements OnModuleInit {
     }
     const answers = {
       why: dto.why.trim(), availability: dto.availability, restrictions: (dto.restrictions ?? '').trim(), prior: dto.prior ?? '', priorDetails: (dto.priorDetails ?? '').trim(),
-      consentInterview: 'yes', consentPdpa: 'yes',
+      consentInterview: 'yes', consentPdpa: 'yes', couponOptIn: dto.couponOptIn ? 'yes' : 'no',
     };
     const fields = { googleSub: who.googleSub, name: dto.name.trim(), phone: dto.phone.trim(), details, trackIds, trackNames: trackIds.map((id) => byId.get(id)!), answers };
 
@@ -159,7 +159,7 @@ export class AdmissionsService implements OnModuleInit {
     const doc = dto.programmeId ? docs.find((x) => x.trackIds.includes(dto.programmeId!)) : docs.find((x) => x.stage === 'ready') ?? docs[0];
     // what they gave us before, so a new application starts filled in (consents are not carried over: they tick them again)
     const last = docs[0];
-    const { consentInterview: _ci, consentPdpa: _cp, ...answers } = (last?.answers ?? {}) as Record<string, string>;
+    const { consentInterview: _ci, consentPdpa: _cp, couponOptIn: _co, ...answers } = (last?.answers ?? {}) as Record<string, string>;
     return {
       who: { email: who.email, name: who.name }, application: doc ? this.view(doc) : null,
       applications: docs.map((x) => ({ trackIds: x.trackIds, trackNames: x.trackNames, stage: x.stage, stageLabel: STAGE_LABEL[x.stage] })),

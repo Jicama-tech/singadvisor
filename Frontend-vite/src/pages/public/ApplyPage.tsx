@@ -164,6 +164,7 @@ export default function ApplyPage() {
   const [priorDetails, setPriorDetails] = useState("");
   const [cI, setCI] = useState(false);
   const [cP, setCP] = useState(false);
+  const [coupon, setCoupon] = useState(false); // optional: would like a coupon code
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -235,7 +236,7 @@ export default function ApplyPage() {
     setBusy(true);
     try {
       const s = await post<Status>("/admissions/apply", {
-        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP,
+        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP, couponOptIn: coupon,
       });
       setStatus(s); setReapply(false); setAnother(false);
       void refreshStatus();
@@ -330,7 +331,7 @@ export default function ApplyPage() {
                   )}
                   {open.length > 0 && (<>
                     <p className="text-[var(--text-secondary)]">Want to join another programme too? Your details are filled in already, so you only check them and send.</p>
-                    <div className="mt-3"><Button variant="secondary" onClick={() => { setAnother(true); setPicked([]); setCI(false); setCP(false); }}>Apply for another programme</Button></div>
+                    <div className="mt-3"><Button variant="secondary" onClick={() => { setAnother(true); setPicked([]); setCI(false); setCP(false); setCoupon(false); }}>Apply for another programme</Button></div>
                   </>)}
                 </div>
               )}
@@ -397,6 +398,7 @@ export default function ApplyPage() {
               <section className={`${CARD} flex flex-col gap-4`}>
                 <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cI} onChange={(e) => setCI(e.target.checked)} />I understand there will be a short interview I need to attend before selection</label>
                 <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of internship administration, communication, and related activities.</span></label>
+                <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={coupon} onChange={(e) => setCoupon(e.target.checked)} />I would like to opt for a coupon code <span className="text-[var(--text-muted)]">(optional)</span></label>
                 {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
                 <div className="flex justify-end pt-1">
                   <Button type="submit" disabled={busy} className="w-full sm:w-auto sm:min-w-[14rem]">{busy ? "Sending…" : "Send my application"}</Button>
