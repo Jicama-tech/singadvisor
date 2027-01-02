@@ -51,7 +51,7 @@ export function EventCard({ event }: { event: EventCardData }) {
           <span className="text-lg font-bold leading-none text-[var(--text-primary)]">
             {start.getDate()}
           </span>
-          <span className="mt-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--accent)]">
+          <span className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
             {start.toLocaleString("en-SG", { month: "short" })}
           </span>
         </div>

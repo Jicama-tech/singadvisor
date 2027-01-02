@@ -126,7 +126,7 @@ export function Carousel({ source, count, eyebrow, title, description, viewAllLa
             {description && <p className="mt-3 text-[var(--text-secondary)]">{description}</p>}
           </div>
           <div className="flex items-center gap-2">
-            {viewAllLabel && all && <SmartLink href={all} className="mr-2 text-sm font-medium text-[var(--accent)] hover:underline">{viewAllLabel}</SmartLink>}
+            {viewAllLabel && all && <SmartLink href={all} className="mr-2 inline-flex min-h-10 items-center px-1 text-sm font-medium text-[var(--accent)] hover:underline">{viewAllLabel}</SmartLink>}
             <button type="button" onClick={() => slide(-1)} aria-label="Previous" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border-strong)] hover:border-[var(--accent)] hover:text-[var(--accent)]"><Icon name="chevron-left" size={18} /></button>
             <button type="button" onClick={() => slide(1)} aria-label="Next" className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border-strong)] hover:border-[var(--accent)] hover:text-[var(--accent)]"><Icon name="chevron-right" size={18} /></button>
           </div>

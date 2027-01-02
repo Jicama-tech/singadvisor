@@ -97,7 +97,7 @@ export function Footer() {
                     {(link.href.startsWith("/learn/") || link.href === "/trainings") ? (
                       <a
                         href={link.href}
-                        className="-my-1 inline-block py-1 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
+                        className="-mx-1 -my-1 inline-block px-1 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
                       >
                         {link.label}
                       </a>
@@ -106,7 +106,7 @@ export function Footer() {
                         to={link.href}
                         // -my-1 py-1 enlarges the touch target to ~25px without
                         // altering the visual rhythm of the list.
-                        className="-my-1 inline-block py-1 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
+                        className="-mx-1 -my-1 inline-block px-1 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
                       >
                         {link.label}
                       </Link>
@@ -146,7 +146,7 @@ export function Footer() {
               <li>
                 <EmailLink
                   email={settings.contactEmail}
-                  className="flex items-center gap-2 transition-colors hover:text-[var(--accent)]"
+                  className="-my-2 flex items-center gap-2 py-2 transition-colors hover:text-[var(--accent)]"
                 >
                   <Icon name="mail" size={15} />
                   {settings.contactEmail}

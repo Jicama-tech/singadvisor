@@ -110,7 +110,7 @@ function buildChannels(settings: ContactSettings | null): Channel[] {
 
 function ButtonlessLink({ href, children }: { href: string; children: React.ReactNode }) {
   const cls =
-    "group flex items-center gap-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]";
+    "group flex items-center gap-2 py-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]";
   return (href.startsWith("/learn/") || href === "/trainings") ? (
     <a href={href} className={cls}>{children}</a>
   ) : (
@@ -200,7 +200,7 @@ export default function ContactPage() {
 
           <div className="mt-10 rounded-[var(--radius-card)] surface-sunken p-6">
             <h3 className="text-lg">Looking for something specific?</h3>
-            <ul className="mt-3 flex flex-col gap-2 text-sm">
+            <ul className="mt-2 flex flex-col text-sm">
               {[
                 ["Book a place on a programme", "/trainings"],
                 ["Register for an event", "/events"],
