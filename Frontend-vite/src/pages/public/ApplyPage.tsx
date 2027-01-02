@@ -13,7 +13,7 @@ import { MembershipPaymentStep } from "@/components/forms/MembershipPaymentStep"
 import type { MembershipPaymentHandle } from "@/actions";
 import { formatPrice } from "@/lib/utils";
 
-type Track = { id: string; name: string };
+type Track = { id: string; name: string; /** the classes it is open to; none = everyone */ classes?: string[] };
 type Status = {
   trackIds?: string[];
   stage: "review" | "interview" | "ready" | "enrolled" | "declined";
@@ -230,6 +230,7 @@ export default function ApplyPage() {
       const phoneDigits = (d.parentPhone ?? "").replace(/\D/g, "");
       if (!d.parentName?.trim() || !d.parentEmail?.trim() || !d.parentRelation || phoneDigits.length < 7) return setError("Please fill in all your parent or guardian details: name, email, phone and relationship.");
     }
+    if (blocked) return setError("This programme is not for you. Please choose another programme.");
     if (!picked.length) return setError("Please choose at least one track.");
     if (!availability) return setError("Please tell us your availability.");
     if (!cI || !cP) return setError("Please tick both agreements.");
@@ -253,6 +254,10 @@ export default function ApplyPage() {
   const age = ageOf(d.dob);
   const minor = age !== null && age >= 0 && age < 16;
   const level = CLASS_LEVELS.find((c) => c.name === d.grade);
+  // a programme open only to some classes: the chosen one(s) that do not take this student's class
+  const fits = (t: Track) => !t.classes?.length || !d.grade || t.classes.includes(d.grade);
+  const notFor = picked.map((id) => tracks.find((t) => t.id === id)).filter((t): t is Track => !!t && !fits(t));
+  const blocked = notFor.length > 0;
   // a parent or guardian is needed under 16, and for Primary and Secondary students whatever their age
   const parentRequired = minor || !!level?.parent;
   // a level the date of birth is too young for cannot stay chosen
@@ -357,6 +362,17 @@ export default function ApplyPage() {
                 </div>
               </Block>
 
+              {blocked && (
+                <div role="alert" className="rounded-[var(--radius-card)] border border-red-500/50 bg-red-500/10 p-5 text-sm">
+                  <p className="text-base font-semibold text-red-600">{notFor.length === 1 ? "This programme is not for you." : "These programmes are not for you."}</p>
+                  <ul className="mt-2 list-disc pl-5 text-[var(--text-secondary)]">
+                    {notFor.map((t) => <li key={t.id}><strong>{t.name}</strong> is open to {(t.classes ?? []).join(", ")} only. You chose {d.grade}.</li>)}
+                  </ul>
+                  <p className="mt-2 text-[var(--text-secondary)]">Choose a different programme below, or change your class above if it is wrong. You cannot continue with this one.</p>
+                </div>
+              )}
+
+              <fieldset disabled={blocked} className={`min-w-0 border-0 p-0 ${blocked ? "pointer-events-none opacity-50" : ""}`}>
               <Block title="Parent / guardian" hint={minor ? "Required, because you are under 16." : level?.parent ? "Required for Primary and Secondary students." : "Required if you are under 16, or in Primary or Secondary. Enter your date of birth and class above first."}>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Name" htmlFor="ap-pn" required={parentRequired}><Input id="ap-pn" required={parentRequired} value={d.parentName ?? ""} onChange={set("parentName")} /></Field>
@@ -367,19 +383,21 @@ export default function ApplyPage() {
                   </Field>
                 </div>
               </Block>
+              </fieldset>
 
               <Block title="Your application" hint="Tell us what you would like to do and when you are free.">
                 <Field label="Which internship track(s) are you interested in?" htmlFor="ap-tracks" required>
                 <div id="ap-tracks" className="flex flex-col gap-3">
                   {tracks.length === 0 && <p className="text-sm text-[var(--text-muted)]">Tracks could not be loaded. Please try again shortly.</p>}
                   {(another || programme ? open : tracks).map((t) => (
-                    <label key={t.id} className={`${CHECK_ROW} items-center ${picked.includes(t.id) ? "border-[var(--accent)] bg-[var(--surface-sunken)]" : ""}`}>
-                      <input type="checkbox" className="h-4 w-4 shrink-0" checked={picked.includes(t.id)} onChange={(e) => setPicked((x) => e.target.checked ? [...x, t.id] : x.filter((i) => i !== t.id))} />
-                      {t.name}
+                    <label key={t.id} className={`${CHECK_ROW} items-center ${picked.includes(t.id) ? "border-[var(--accent)] bg-[var(--surface-sunken)]" : ""} ${!fits(t) && !picked.includes(t.id) ? "opacity-60" : ""}`}>
+                      <input type="checkbox" className="h-4 w-4 shrink-0" checked={picked.includes(t.id)} disabled={!fits(t) && !picked.includes(t.id)} onChange={(e) => setPicked((x) => e.target.checked ? [...x, t.id] : x.filter((i) => i !== t.id))} />
+                      <span>{t.name}{!fits(t) && <span className="mt-0.5 block text-xs text-red-600">Not for {d.grade}: open to {(t.classes ?? []).join(", ")}</span>}</span>
                     </label>
                   ))}
                 </div>
               </Field>
+                <fieldset disabled={blocked} className={`flex min-w-0 flex-col gap-5 border-0 p-0 ${blocked ? "pointer-events-none opacity-50" : ""}`}>
                 <Field label="Why do you want to join this internship program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="What is your availability?" htmlFor="ap-av" required>
@@ -393,17 +411,20 @@ export default function ApplyPage() {
               </Field>
                   {prior === "Yes" && <Field label="If yes, please specify" htmlFor="ap-pd"><Input id="ap-pd" value={priorDetails} onChange={(e) => setPriorDetails(e.target.value)} /></Field>}
                 </div>
+                </fieldset>
               </Block>
 
+              <fieldset disabled={blocked} className={`min-w-0 border-0 p-0 ${blocked ? "pointer-events-none opacity-50" : ""}`}>
               <section className={`${CARD} flex flex-col gap-4`}>
                 <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cI} onChange={(e) => setCI(e.target.checked)} />I understand there will be a short interview I need to attend before selection</label>
                 <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of internship administration, communication, and related activities.</span></label>
                 <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={coupon} onChange={(e) => setCoupon(e.target.checked)} />I would like to opt for a coupon code <span className="text-[var(--text-muted)]">(optional)</span></label>
                 {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
                 <div className="flex justify-end pt-1">
-                  <Button type="submit" disabled={busy} className="w-full sm:w-auto sm:min-w-[14rem]">{busy ? "Sending…" : "Send my application"}</Button>
+                  <Button type="submit" disabled={busy || blocked} className="w-full sm:w-auto sm:min-w-[14rem]">{busy ? "Sending…" : "Send my application"}</Button>
                 </div>
               </section>
+              </fieldset>
             </form>
           )}
           </div>

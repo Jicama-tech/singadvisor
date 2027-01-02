@@ -15,6 +15,10 @@ import { ApplyDto, DeclineDto, MineDto, ScheduleInterviewDto } from './dto/admis
 const STAGE_LABEL: Record<AdmissionStage, string> = {
   review: 'Waiting for review', interview: 'Interview', ready: 'Approved: pay for your membership', enrolled: 'Enrolled', declined: 'Not accepted',
 };
+/** How OBIES names the classes a programme can be limited to, and what the Class dropdown calls them. */
+const CLASS_BY_KEY: Record<string, string> = { primary: 'Primary (below 6th)', secondary: 'Secondary (up to 10th)', 'junior-college': 'Junior College', graduate: 'Graduate' };
+const classesOf = (t: { openTo?: string[] }): string[] => (t.openTo ?? []).map((k) => CLASS_BY_KEY[k]).filter(Boolean);
+
 /** The levels offered in the Apply form's Class dropdown. */
 const CLASS_LEVELS: { name: string; minAge: number; parent: boolean }[] = [
   { name: 'Primary (below 6th)', minAge: 9, parent: true },
@@ -83,12 +87,12 @@ export class AdmissionsService implements OnModuleInit {
   }
 
   /** The tracks on offer (from OBIES). */
-  tracks() { return this.obies.listProgrammes().then((r) => r.map((t) => ({ id: t.id, name: t.name }))).catch(() => []); }
+  tracks() { return this.obies.listProgrammes().then((r) => r.map((t) => ({ id: t.id, name: t.name, classes: classesOf(t) }))).catch(() => []); }
 
   async apply(dto: ApplyDto) {
     if (!dto.consentInterview || !dto.consentPdpa) throw new BadRequestException('Please tick both agreements to apply.');
     const who = await this.identify(dto);
-    const tracks = await this.obies.listProgrammes().catch(() => [] as { id: string; name: string }[]);
+    const tracks = await this.obies.listProgrammes().catch(() => [] as { id: string; name: string; openTo?: string[] }[]);
     const byId = new Map(tracks.map((t) => [t.id, t.name]));
     const trackIds = [...new Set(dto.trackIds)].filter((id) => byId.has(id));
     if (!trackIds.length) throw new BadRequestException('Please choose at least one track.');
@@ -104,6 +108,12 @@ export class AdmissionsService implements OnModuleInit {
     let age = now.getUTCFullYear() - born.getUTCFullYear();
     if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate())) age--;
     if (age < level.minAge) throw new BadRequestException(`${level.name} is open from age ${level.minAge}. Please choose another level.`);
+    // a programme open only to some classes turns the others away
+    for (const id of trackIds) {
+      const t = tracks.find((x) => x.id === id)!;
+      const allowed = classesOf(t);
+      if (allowed.length && !allowed.includes(level.name)) throw new BadRequestException(`"${t.name}" is not for you. It is open to ${allowed.join(', ')} only, and you chose ${level.name}.`);
+    }
     // a parent or guardian is needed under 16, and for Primary and Secondary students whatever their age
     if (age < 16 || level.parent) {
       const missing = (['parentName', 'parentEmail', 'parentPhone', 'parentRelation'] as const).filter((k) => !details[k]);
