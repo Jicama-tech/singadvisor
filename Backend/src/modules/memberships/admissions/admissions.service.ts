@@ -121,8 +121,10 @@ export class AdmissionsService implements OnModuleInit {
       if (!/^\S+@\S+\.\S+$/.test(details.parentEmail)) throw new BadRequestException('Please enter a valid parent or guardian email.');
       if (details.parentPhone.replace(/\D/g, '').length < 7) throw new BadRequestException('Please enter a valid parent or guardian phone number.');
     }
+    const hours = Number(dto.hoursPerDay);
+    if (!(hours >= 0.5 && hours <= 24)) throw new BadRequestException('Please enter how many hours per day you can give to the course (between 0.5 and 24).');
     const answers = {
-      why: dto.why.trim(), availability: dto.availability, restrictions: (dto.restrictions ?? '').trim(), prior: dto.prior ?? '', priorDetails: (dto.priorDetails ?? '').trim(),
+      why: dto.why.trim(), hoursPerDay: String(hours), restrictions: (dto.restrictions ?? '').trim(), prior: dto.prior ?? '', priorDetails: (dto.priorDetails ?? '').trim(),
       consentInterview: 'yes', consentPdpa: 'yes', couponOptIn: dto.couponOptIn ? 'yes' : 'no',
     };
     const fields = { googleSub: who.googleSub, name: dto.name.trim(), phone: dto.phone.trim(), details, trackIds, trackNames: trackIds.map((id) => byId.get(id)!), answers };

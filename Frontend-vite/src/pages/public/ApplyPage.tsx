@@ -29,7 +29,6 @@ type Mine = {
   profile?: { name: string; phone: string; details: Record<string, string>; answers: Record<string, string> } | null;
 };
 
-const AVAILABILITY = ["Full Time", "Part Time", "Number of Hours per day", "any restrictions"];
 /** The levels offered in the Class dropdown, the youngest age each is open to, and whether a parent or guardian is required (the same rules are checked on the server). */
 const CLASS_LEVELS = [
   { name: "Primary (below 6th)", minAge: 9, parent: true },
@@ -158,7 +157,7 @@ export default function ApplyPage() {
   const [d, setD] = useState<Record<string, string>>({});
   const [picked, setPicked] = useState<string[]>(() => { const q = new URLSearchParams(window.location.search).get("programme"); return q ? [q] : []; });
   const [why, setWhy] = useState("");
-  const [availability, setAvailability] = useState("");
+  const [hoursPerDay, setHoursPerDay] = useState("");
   const [restrictions, setRestrictions] = useState("");
   const [prior, setPrior] = useState("");
   const [priorDetails, setPriorDetails] = useState("");
@@ -209,7 +208,7 @@ export default function ApplyPage() {
     setName((n) => n || pr.name); setPhone((v) => v || pr.phone);
     setD((x) => ({ ...pr.details, ...x }));
     const a = pr.answers ?? {};
-    setWhy((v) => v || a.why || ""); setAvailability((v) => v || a.availability || ""); setRestrictions((v) => v || a.restrictions || "");
+    setWhy((v) => v || a.why || ""); setHoursPerDay((v) => v || a.hoursPerDay || ""); setRestrictions((v) => v || a.restrictions || "");
     setPrior((v) => v || a.prior || ""); setPriorDetails((v) => v || a.priorDetails || "");
   }
 
@@ -232,12 +231,13 @@ export default function ApplyPage() {
     }
     if (blocked) return setError("This programme is not for you. Please choose another programme.");
     if (!picked.length) return setError("Please choose at least one track.");
-    if (!availability) return setError("Please tell us your availability.");
+    const hrs = Number(hoursPerDay);
+    if (!(hrs >= 0.5 && hrs <= 24)) return setError("Please tell us how many hours per day you can give to the course (between 0.5 and 24).");
     if (!cI || !cP) return setError("Please tick both agreements.");
     setBusy(true);
     try {
       const s = await post<Status>("/admissions/apply", {
-        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, availability, restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP, couponOptIn: coupon,
+        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, hoursPerDay: String(hrs), restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP, couponOptIn: coupon,
       });
       setStatus(s); setReapply(false); setAnother(false);
       void refreshStatus();
@@ -400,10 +400,10 @@ export default function ApplyPage() {
                 <fieldset disabled={blocked} className={`flex min-w-0 flex-col gap-5 border-0 p-0 ${blocked ? "pointer-events-none opacity-50" : ""}`}>
                 <Field label="Why do you want to join this internship program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="What is your availability?" htmlFor="ap-av" required>
-                <Select id="ap-av" value={availability} onChange={(e) => setAvailability(e.target.value)} required><option value="">Choose</option>{AVAILABILITY.map((a) => <option key={a}>{a}</option>)}</Select>
+                  <Field label="Number of hours per day you can give to the course" htmlFor="ap-av" required>
+                <Input id="ap-av" type="number" inputMode="decimal" min={0.5} max={24} step={0.5} placeholder="e.g. 2" value={hoursPerDay} onChange={(e) => setHoursPerDay(e.target.value)} required />
               </Field>
-                  <Field label="If any restrictions or hours per day please specify" htmlFor="ap-rs"><Input id="ap-rs" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} /></Field>
+                  <Field label="Any restrictions (optional)" htmlFor="ap-rs"><Input id="ap-rs" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} /></Field>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Have you attended any similar training programs before?" htmlFor="ap-pr2">

@@ -14,7 +14,10 @@ export class ApplyDto {
   @IsOptional() @IsObject() details?: Record<string, string>;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(64, { each: true }) trackIds!: string[];
   @IsString() @MinLength(2) @MaxLength(2000) why!: string;
-  @IsString() @MaxLength(80) availability!: string;
+  /** hours a day the student can give to the course (0.5 to 24) */
+  @IsString() @Matches(/^\d{1,2}(\.\d)?$/, { message: 'Please enter the number of hours per day as a number, for example 2 or 1.5.' }) hoursPerDay!: string;
+  /** the old availability choice (Full Time, Part Time...); no longer asked */
+  @IsOptional() @IsString() @MaxLength(80) availability?: string;
   @IsOptional() @IsString() @MaxLength(500) restrictions?: string;
   @IsOptional() @IsString() @MaxLength(10) prior?: string;
   @IsOptional() @IsString() @MaxLength(1000) priorDetails?: string;
