@@ -125,6 +125,17 @@ export class ObiesAccessService {
     return a ? a.optionalTestIds ?? [] : undefined;
   }
 
+  /**
+   * Everything this person holds open right now: this membership plus their other live, admitted ones. OBIES keeps ONE programme list per student and
+   * replaces it on every grant, so each grant has to carry the programmes of all their live memberships, or buying a second programme would close the first.
+   */
+  private async liveSet(m: MembershipDocument): Promise<MembershipDocument[]> {
+    const others = await this.model.find({ email: m.email, _id: { $ne: m._id }, obiesPlanId: { $ne: null }, status: 'active', endDate: { $gt: new Date() } }).exec();
+    const live: MembershipDocument[] = [m];
+    for (const o of others) if (this.wantsAccess(o) && (await this.admitted(o))) live.push(o);
+    return live;
+  }
+
   /** The OBIES plans (and the courses each includes), for the plan form's dropdown. */
   async listPlans(): Promise<{ id: string; name: string; active: boolean; courses: { id: string; title: string }[] }[]> {
     if (!this.enabled) return [];
@@ -142,20 +153,48 @@ export class ObiesAccessService {
     if (!want && m.obiesSyncState !== 'granted' && m.obiesSyncState !== 'failed') return;
     try {
       if (want) {
-        const programmeIds = await this.tracksFor(m);
-        const exempt = await this.exemptFor(m);
-        const optionalTests = await this.optionalTestsFor(m);
+        const live = await this.liveSet(m);
+        const uniq = (xs: string[]) => [...new Set(xs)];
+        const programmeIds = uniq((await Promise.all(live.map((x) => this.tracksFor(x)))).flat());
+        const ex = await Promise.all(live.map((x) => this.exemptFor(x)));
+        const exempt = ex.every((x) => x === undefined) ? undefined : uniq(ex.flatMap((x) => x ?? []));
+        const ot = await Promise.all(live.map((x) => this.optionalTestsFor(x)));
+        const optionalTests = ot.every((x) => x === undefined) ? undefined : uniq(ot.flatMap((x) => x ?? []));
         await this.call('PUT', '/membership-access/access', { ...(programmeIds.length ? { programmeIds } : {}), ...(exempt ? { examExemptCourseIds: exempt } : {}), ...(optionalTests ? { optionalTestIds: optionalTests } : {}), email: m.email, name: m.name, ...(m.phone ? { phone: m.phone } : {}), planId: m.obiesPlanId, endsAt: new Date(m.endDate!).toISOString(), ref: `singadvisor:${m._id}` });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'granted', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
       } else {
         await this.call('POST', '/membership-access/access/revoke', { email: m.email, planId: m.obiesPlanId });
         await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'revoked', obiesSyncAt: new Date(), obiesSyncError: null }).exec();
+        // one that is still live carries on: send its list again so the closed programme drops out of the student's programmes
+        const still = await this.model.findOne({ email: m.email, _id: { $ne: m._id }, obiesPlanId: { $ne: null }, status: 'active', endDate: { $gt: new Date() } }).exec();
+        if (still && this.wantsAccess(still) && (await this.admitted(still))) await this.sync(still);
       }
     } catch (err: unknown) {
       const message = ((err as Error)?.message || 'unknown error').slice(0, 300);
       this.logger.warn(`OBIES sync failed for ${m.email}: ${message}`);
       await this.model.updateOne({ _id: m._id }, { obiesSyncState: 'failed', obiesSyncAt: new Date(), obiesSyncError: message }).exec().catch(() => undefined);
     }
+  }
+
+  /**
+   * A student who already holds several live memberships may have lost all but one programme in OBIES (every grant used to replace their list). Send each such
+   * person's combined list once at start-up. Safe to repeat: it only re-sends what is already true.
+   */
+  async onModuleInit() {
+    if (!this.enabled) return;
+    setTimeout(() => {
+      void (async () => {
+        try {
+          const rows = await this.model.aggregate([
+            { $match: { obiesPlanId: { $ne: null }, status: 'active', endDate: { $gt: new Date() } } },
+            { $group: { _id: '$email', ids: { $push: '$_id' }, n: { $sum: 1 } } },
+            { $match: { n: { $gt: 1 } } },
+          ]).exec();
+          for (const r of rows) { const m = await this.model.findById(r.ids[0]).exec(); if (m) await this.sync(m); }
+          if (rows.length) this.logger.log(`OBIES: re-sent the combined programmes of ${rows.length} student(s) holding several memberships`);
+        } catch (err) { this.logger.warn(`Could not re-send combined programmes: ${(err as Error)?.message}`); }
+      })();
+    }, 15_000);
   }
 
   /** Retry sweep: everything that should be open but is not, or should be closed but is still open (including memberships that just lapsed). */
