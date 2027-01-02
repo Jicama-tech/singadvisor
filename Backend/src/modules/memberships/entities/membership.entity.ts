@@ -167,6 +167,15 @@ export class Membership {
   @Prop({ type: Date, required: false, default: null })
   paymentClaimedAt!: Date | null;
 
+  /** The payer's screenshot of the transfer, if they sent one: a file name
+   * inside PAYMENT_PROOF_DIR (never a URL, and never under the public uploads
+   * folder: it can show a bank balance). Only the guarded admin route reads it. */
+  @Prop({ type: String, required: false, default: null })
+  paymentProofFile!: string | null;
+
+  @Prop({ type: String, required: false, default: null })
+  paymentProofName!: string | null;
+
   @Prop({ type: Date, required: false, default: null })
   paymentVerifiedAt!: Date | null;
 

@@ -40,6 +40,8 @@ export function MembershipPaymentStep({
   const [payerReference, setPayerReference] = useState("");
   const [claiming, setClaiming] = useState(false);
   const [deferred, setDeferred] = useState(false);
+  const [proof, setProof] = useState<File | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -82,11 +84,25 @@ export function MembershipPaymentStep({
     }
   }
 
+  function pickProof(file: File | null) {
+    setProofError(null);
+    if (!file) return setProof(null);
+    if (!/\.(jpe?g|png|webp|pdf)$/i.test(file.name)) {
+      setProof(null);
+      return setProofError("Please choose a photo or screenshot (JPG, PNG, WebP) or a PDF.");
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProof(null);
+      return setProofError("That file is over 5 MB. Please choose a smaller screenshot.");
+    }
+    setProof(file);
+  }
+
   async function claim() {
     setClaiming(true);
     setError(null);
     try {
-      setView(await claimMembershipPayment(membershipId, payerReference));
+      setView(await claimMembershipPayment(membershipId, payerReference, proof));
     } catch (err) {
       setError(err instanceof Error ? err.message : "We could not record your payment.");
     } finally {
@@ -158,6 +174,9 @@ export function MembershipPaymentStep({
           <span className="font-mono">{view.reference}</span>, so your membership hasn&apos;t
           started just yet. We&apos;ll email you within one working day to say it has.
         </p>
+        {view.hasProof && (
+          <p className="text-xs text-[var(--text-muted)]">Your payment screenshot came through with it.</p>
+        )}
         <p className="text-xs text-[var(--text-muted)]">
           Hasn&apos;t the money left your account? Nothing is lost — pay when you can, quoting the
           same reference.
@@ -300,6 +319,21 @@ export function MembershipPaymentStep({
           onChange={(e) => setPayerReference(e.target.value)}
           maxLength={120}
           className="max-w-xs"
+        />
+      </Field>
+
+      <Field
+        label="Screenshot of your payment"
+        htmlFor="mem-payer-proof"
+        hint="Optional — a screenshot of the payment confirmation from your banking app helps us match your transfer faster. JPG, PNG, WebP or PDF, up to 5 MB. Only our team can see it."
+        error={proofError ?? undefined}
+      >
+        <input
+          id="mem-payer-proof"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+          onChange={(e) => pickProof(e.target.files?.[0] ?? null)}
+          className="block w-full max-w-sm text-sm text-[var(--text-secondary)] file:mr-3 file:rounded-[var(--radius-input,0.75rem)] file:border file:border-[var(--border-subtle)] file:bg-transparent file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--text-primary)]"
         />
       </Field>
 

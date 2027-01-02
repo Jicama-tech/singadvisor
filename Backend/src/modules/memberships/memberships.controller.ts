@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -7,12 +8,21 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { randomUUID } from 'crypto';
+import { existsSync, mkdirSync } from 'fs';
+import { basename, extname, join } from 'path';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TabsGuard } from '../../common/guards/tabs.guard';
 import { Tabs } from '../../common/decorators/tabs.decorator';
-import { MembershipsService } from './memberships.service';
+import { MembershipsService, PAYMENT_PROOF_DIR } from './memberships.service';
 import { MEMBERSHIP_PERKS } from './membership-perks';
 import { SaveMembershipPlanDto } from './dto/save-membership-plan.dto';
 import { PurchaseMembershipDto, CouponPreviewDto } from './dto/purchase-membership.dto';
@@ -30,6 +40,11 @@ import { MemberViewDto } from '../../common/dto/member-view.dto';
  * them because they are declared first. Guarded routes are grouped below the
  * public ones for reading only; Nest matches on the path, not the guard.
  */
+const PROOF_MAX_BYTES = 5 * 1024 * 1024;
+/** What a payment screenshot can be, by extension: the type it is served back as. */
+const PROOF_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf' };
+const PROOF_MIME = /^(image\/(jpeg|png|webp)|application\/pdf)$/;
+
 @Controller('memberships')
 export class MembershipsController {
   constructor(private readonly service: MembershipsService, private readonly obies: ObiesAccessService) {}
@@ -103,10 +118,31 @@ export class MembershipsController {
     return this.service.paynowQr(id);
   }
 
-  /** Public — the "I have paid" click. Records the claim and nothing else. */
+  /** Public — the "I have paid" click. Records the claim and nothing else.
+   * May carry a screenshot of the transfer (multipart field `proof`); a plain
+   * JSON body without one works exactly as before. */
   @Post(':id/payment-claimed')
-  claimPayment(@Param('id') id: string, @Body() dto: ClaimMembershipPaymentDto) {
-    return this.service.claimPayment(id, dto);
+  @UseInterceptors(
+    FileInterceptor('proof', {
+      storage: diskStorage({
+        destination: (_req, _file, cb) => {
+          mkdirSync(PAYMENT_PROOF_DIR, { recursive: true });
+          cb(null, PAYMENT_PROOF_DIR);
+        },
+        filename: (_req, file, cb) => cb(null, `${randomUUID()}${extname(file.originalname).toLowerCase()}`),
+      }),
+      limits: { fileSize: PROOF_MAX_BYTES, files: 1 },
+      fileFilter: (_req, file, cb) => {
+        if (!PROOF_TYPES[extname(file.originalname).toLowerCase()] || !PROOF_MIME.test(file.mimetype)) {
+          cb(new BadRequestException('Please attach a photo or screenshot (JPG, PNG, WebP) or a PDF.'), false);
+          return;
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  claimPayment(@Param('id') id: string, @Body() dto: ClaimMembershipPaymentDto, @UploadedFile() proof?: Express.Multer.File) {
+    return this.service.claimPayment(id, dto, proof);
   }
 
   // ── Admin ──────────────────────────────────────────────────────────────
@@ -170,6 +206,28 @@ export class MembershipsController {
   @Tabs('memberships')
   verifyPayment(@Param('id') id: string) {
     return this.service.verifyPayment(id);
+  }
+
+  /** Admin — the screenshot the payer sent with "I have paid". Guarded, streamed
+   * with the type of the stored file, never cached: it can show a bank balance. */
+  @Get(':id/payment-proof')
+  @UseGuards(JwtAuthGuard, TabsGuard)
+  @Tabs('memberships')
+  async paymentProof(@Param('id') id: string, @Res() res: Response) {
+    const file = await this.service.paymentProofFile(id);
+    const absolute = file ? join(PAYMENT_PROOF_DIR, basename(file.name)) : null;
+    if (!file || !absolute || !existsSync(absolute)) {
+      res.status(404).send('Not found');
+      return;
+    }
+    res.set({
+      'Content-Type': PROOF_TYPES[extname(absolute).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Disposition': `inline; filename="${file.original}"`,
+      'Cache-Control': 'private, no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.sendFile(absolute);
   }
 
   /** Admin — send the welcome email again. A POST because it does something,

@@ -8,6 +8,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomBytes } from 'crypto';
+import { unlink } from 'fs/promises';
+import { basename, join } from 'path';
 import { Model, Types } from 'mongoose';
 import { googleClientId, verifyGoogleCredential } from '../../common/utils/google-identity';
 import { CrmService } from '../crm/crm.service';
@@ -62,6 +64,9 @@ function formatMembershipDate(date: Date): string {
     timeZone: 'Asia/Singapore',
   }).format(date);
 }
+
+/** Where payment screenshots live: outside `uploads/`, which is served to the world. */
+export const PAYMENT_PROOF_DIR = process.env.PAYMENT_PROOF_DIR ?? join(process.cwd(), 'payment-proofs');
 
 @Injectable()
 export class MembershipsService {
@@ -495,6 +500,7 @@ export class MembershipsService {
    */
   private paymentView(doc: MembershipDocument) {
     return {
+      hasProof: !!doc.paymentProofFile,
       membershipId: String(doc._id),
       status: doc.status,
       paymentStatus: doc.paymentStatus,
@@ -569,12 +575,26 @@ export class MembershipsService {
    * A repeat claim still updates `payerReference`, because somebody correcting
    * the name they paid under is the one repeat worth honouring.
    */
-  async claimPayment(id: string, dto: ClaimMembershipPaymentDto) {
-    const doc = await this.findOrFail(id);
+  async claimPayment(id: string, dto: ClaimMembershipPaymentDto, proof?: Express.Multer.File) {
+    // The file is already on disk by the time this runs (multer), so every early
+    // exit below has to throw it away or it would sit there for good.
+    const dropProof = () => (proof ? unlink(proof.path).catch(() => undefined) : Promise.resolve());
+    let doc: MembershipDocument;
+    try {
+      doc = await this.findOrFail(id);
+    } catch (err) {
+      await dropProof();
+      throw err;
+    }
     if (doc.paymentStatus === 'not-required') {
+      await dropProof();
       throw new BadRequestException('This membership is free — there is nothing to pay.');
     }
-    if (doc.paymentStatus === 'paid') return this.paymentView(doc);
+    if (doc.paymentStatus === 'paid') {
+      await dropProof();
+      return this.paymentView(doc);
+    }
+    const oldProof = doc.paymentProofFile;
 
     const reference = dto.payerReference?.trim();
     const firstClaim = !doc.paymentClaimedAt;
@@ -593,6 +613,7 @@ export class MembershipsService {
             paymentStatus: 'claimed',
             ...(firstClaim ? { paymentClaimedAt: new Date() } : {}),
             ...(reference ? { payerReference: reference } : {}),
+            ...(proof ? { paymentProofFile: basename(proof.filename), paymentProofName: (proof.originalname || 'screenshot').replace(/[\r\n"\\]/g, '').slice(0, 120) } : {}),
           },
           ...(firstClaim
             ? {
@@ -611,6 +632,10 @@ export class MembershipsService {
       )
       .exec();
 
+    // the new screenshot replaced an older one, or lost the race: either way one file is now unused
+    if (proof && !updated) await dropProof();
+    if (proof && updated && oldProof && oldProof !== basename(proof.filename)) await unlink(join(PAYMENT_PROOF_DIR, basename(oldProof))).catch(() => undefined);
+
     if (updated && firstClaim) {
       this.mailMember(updated, 'We received your payment notice', 'Payment received', [
         p(`Hi ${escapeHtml(updated.name)},`),
@@ -618,7 +643,7 @@ export class MembershipsService {
       this.mailStaff(`Payment to verify: ${updated.name}`, 'Payment to verify', [
         p(`${escapeHtml(updated.name)} says they have paid for the ${strong(escapeHtml(updated.planName))} membership.`),
         detail('Email:', escapeHtml(updated.email)), detail('Amount:', escapeHtml(formatAmount(updated.amountCents, updated.currency))),
-        detail('Reference:', escapeHtml(updated.payerReference || updated.paymentRef || '')), emailButton('Verify the payment', `${siteUrl()}/admin/memberships`)]);
+        detail('Reference:', escapeHtml(updated.payerReference || updated.paymentRef || '')), detail('Screenshot:', updated.paymentProofFile ? 'attached: open it in Admin → Memberships' : 'not sent'), emailButton('Verify the payment', `${siteUrl()}/admin/memberships`)]);
     }
 
     // Nothing matched, so verifyPayment landed between the read and the write.
@@ -789,6 +814,13 @@ export class MembershipsService {
   }
 
   /** Admin — the inbox, newest first, optionally narrowed to one state. */
+  /** The stored screenshot's file name and the name it was sent under, or null. */
+  async paymentProofFile(id: string): Promise<{ name: string; original: string } | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+    const doc = await this.model.findById(id).select('paymentProofFile paymentProofName').exec();
+    return doc?.paymentProofFile ? { name: doc.paymentProofFile, original: doc.paymentProofName || 'payment-proof' } : null;
+  }
+
   listForAdmin(status?: string) {
     const filter = status && status !== 'all' ? { status } : {};
     return this.model.find(filter).sort({ createdAt: -1 }).exec();

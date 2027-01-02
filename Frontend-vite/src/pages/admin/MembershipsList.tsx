@@ -84,13 +84,27 @@ export default function MembershipsList() {
    * back of it. The dialog says so, because "mark as paid" reads like
    * bookkeeping and this is not only that.
    */
+  /** Opens the screenshot a payer sent, through the guarded route (a plain link would carry no login). */
+  async function openProof(membership: MembershipDoc) {
+    setNotice(null);
+    const res = await adminFetch(`${__API_URL__}/memberships/${membership._id}/payment-proof`);
+    if (!res.ok) {
+      setNotice({ ok: false, text: "Could not open that screenshot." });
+      return;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const w = window.open(url, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000); // long enough for the new tab to read it
+    if (w) w.opener = null;
+  }
+
   async function verify(membership: MembershipDoc) {
     const agreed = await confirm({
       title: `Confirm payment for ${membership.name}?`,
       message: `This starts the ${membership.planName} membership: the term begins today, the perks are applied and a welcome email goes out.`,
       detail: `Match ${formatPrice(membership.amountCents, membership.currency)} against reference ${
         membership.paymentRef ?? "—"
-      } on the bank statement first.`,
+      } on the bank statement first.${membership.paymentProofFile ? " They sent a screenshot: use \"View payment screenshot\" on the row." : ""}`,
       confirmLabel: "Confirm payment",
     });
     if (!agreed) return;
@@ -309,6 +323,11 @@ export default function MembershipsList() {
                               ? `Claimed · ${m.paymentRef ?? "—"}`
                               : `Unpaid · ${m.paymentRef ?? "—"}`}
                         </span>
+                        {m.paymentProofFile && (
+                          <button type="button" onClick={() => void openProof(m)} className="mt-0.5 text-xs font-medium text-[var(--accent)] underline underline-offset-2">
+                            View payment screenshot
+                          </button>
+                        )}
                       </>
                     )}
                   </Td>

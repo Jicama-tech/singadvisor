@@ -56,6 +56,9 @@ export type MembershipDoc = {
   payerReference: string | null;
   paymentClaimedAt: string | null;
   paymentVerifiedAt: string | null;
+  /** set when the payer sent a screenshot of the transfer (opened through the guarded admin route) */
+  paymentProofFile?: string | null;
+  paymentProofName?: string | null;
   createdAt?: string;
 };
 

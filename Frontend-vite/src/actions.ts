@@ -286,6 +286,8 @@ export type MembershipPaymentView = {
   endDate: string | null;
   paymentClaimedAt: string | null;
   paymentVerifiedAt: string | null;
+  /** a screenshot of the transfer came with "I have paid" */
+  hasProof?: boolean;
   /** the coupon this was bought with, and what it took off */
   couponCode?: string | null;
   listAmountCents?: number;
@@ -426,8 +428,17 @@ export function applyMembershipCoupon(membershipId: string, code: string): Promi
 export function claimMembershipPayment(
   membershipId: string,
   payerReference: string,
+  /** optional screenshot of the transfer: sent with the claim, seen only by the admin */
+  proof?: File | null,
 ): Promise<MembershipPaymentView> {
   const reference = payerReference.trim();
+  if (proof) {
+    const form = new FormData();
+    if (reference) form.append('payerReference', reference);
+    form.append('proof', proof);
+    // no Content-Type: the browser adds the multipart boundary itself
+    return paymentJson(`/memberships/${membershipId}/payment-claimed`, { method: 'POST', body: form });
+  }
   return paymentJson(`/memberships/${membershipId}/payment-claimed`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
