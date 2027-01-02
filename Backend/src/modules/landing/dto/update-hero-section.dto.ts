@@ -30,21 +30,25 @@ export class UpdateHeroSectionDto {
 
   // "{count}" is replaced with the live published-training count at render
   // time — preserves the existing "Browse 8 programmes" behaviour.
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  primaryCtaLabel!: string;
+  @MaxLength(500)
+  primaryCtaLabel?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  primaryCtaHref!: string;
+  @MaxLength(500)
+  primaryCtaHref?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  secondaryCtaLabel!: string;
+  @MaxLength(500)
+  secondaryCtaLabel?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  secondaryCtaHref!: string;
+  @MaxLength(500)
+  secondaryCtaHref?: string;
 
   @IsString()
   @MinLength(1)

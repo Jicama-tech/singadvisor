@@ -24,9 +24,12 @@ export function HeroSection({
   // The old "Browse {count} programmes" button (saved in the CMS) now reads
   // "Browse events" and opens the events page, with no number in it. Any other
   // label the admin sets is shown as written.
-  const legacyBrowse = content.primaryCtaLabel.includes("{count}");
-  const primaryLabel = legacyBrowse ? "Browse events" : content.primaryCtaLabel;
-  const primaryHref = legacyBrowse ? "/events" : content.primaryCtaHref;
+  const legacyBrowse = (content.primaryCtaLabel ?? "").includes("{count}");
+  const primaryLabel = legacyBrowse ? "Browse events" : (content.primaryCtaLabel ?? "");
+  const primaryHref = legacyBrowse ? "/events" : (content.primaryCtaHref ?? "");
+  // Both buttons are optional: one shows only when the admin has filled in its label AND its link.
+  const showPrimary = primaryLabel.trim() !== "" && primaryHref.trim() !== "";
+  const showSecondary = (content.secondaryCtaLabel ?? "").trim() !== "" && (content.secondaryCtaHref ?? "").trim() !== "";
 
   if (variant === "minimal") {
     return (
@@ -65,19 +68,23 @@ export function HeroSection({
             {content.description}
           </p>
 
-          <div className="mt-2 flex flex-wrap justify-center gap-3">
-            <ButtonLink to={primaryHref} size="lg">
-              {primaryLabel}
-              <Icon name="arrow-right" size={18} />
-            </ButtonLink>
-            <ButtonLink
-              to={content.secondaryCtaHref}
-              size="lg"
-              variant="secondary"
-              className="border-white/25 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20 hover:text-white"
-            >
-              {content.secondaryCtaLabel}
-            </ButtonLink>
+          <div className="mt-2 flex flex-wrap justify-center gap-3 empty:hidden">
+            {showPrimary && (
+              <ButtonLink to={primaryHref} size="lg">
+                {primaryLabel}
+                <Icon name="arrow-right" size={18} />
+              </ButtonLink>
+            )}
+            {showSecondary && (
+              <ButtonLink
+                to={content.secondaryCtaHref}
+                size="lg"
+                variant="secondary"
+                className="border-white/25 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20 hover:text-white"
+              >
+                {content.secondaryCtaLabel}
+              </ButtonLink>
+            )}
           </div>
         </div>
         {tip && <HeroTip tip={tip} />}
@@ -124,19 +131,23 @@ export function HeroSection({
                 {content.description}
               </p>
 
-              <div className="mt-10 flex flex-wrap gap-4">
-                <ButtonLink to={primaryHref} size="lg">
-                  {primaryLabel}
-                  <Icon name="arrow-right" size={18} />
-                </ButtonLink>
-                <ButtonLink
-                  to={content.secondaryCtaHref}
-                  size="lg"
-                  variant="secondary"
-                  className="border-white/25 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20 hover:text-white"
-                >
-                  {content.secondaryCtaLabel}
-                </ButtonLink>
+              <div className="mt-10 flex flex-wrap gap-4 empty:hidden">
+                {showPrimary && (
+                  <ButtonLink to={primaryHref} size="lg">
+                    {primaryLabel}
+                    <Icon name="arrow-right" size={18} />
+                  </ButtonLink>
+                )}
+                {showSecondary && (
+                  <ButtonLink
+                    to={content.secondaryCtaHref}
+                    size="lg"
+                    variant="secondary"
+                    className="border-white/25 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20 hover:text-white"
+                  >
+                    {content.secondaryCtaLabel}
+                  </ButtonLink>
+                )}
               </div>
             </div>
 
@@ -199,19 +210,23 @@ export function HeroSection({
             {content.description}
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-3">
-            <ButtonLink to={primaryHref} size="lg">
-              {primaryLabel}
-              <Icon name="arrow-right" size={18} />
-            </ButtonLink>
-            <ButtonLink
-              to={content.secondaryCtaHref}
-              size="lg"
-              variant="secondary"
-              className="border-white/25 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20 hover:text-white"
-            >
-              {content.secondaryCtaLabel}
-            </ButtonLink>
+          <div className="mt-9 flex flex-wrap gap-3 empty:hidden">
+            {showPrimary && (
+              <ButtonLink to={primaryHref} size="lg">
+                {primaryLabel}
+                <Icon name="arrow-right" size={18} />
+              </ButtonLink>
+            )}
+            {showSecondary && (
+              <ButtonLink
+                to={content.secondaryCtaHref}
+                size="lg"
+                variant="secondary"
+                className="border-white/25 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20 hover:text-white"
+              >
+                {content.secondaryCtaLabel}
+              </ButtonLink>
+            )}
           </div>
         </div>
         <HeroSlideshow slides={slides} />

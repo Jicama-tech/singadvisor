@@ -112,37 +112,33 @@ export function HeroSectionForm({
 
           <FormSection title="Buttons">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Primary button label" htmlFor="h-primaryCtaLabel" required error={errors.primaryCtaLabel}
-                hint='Use "{count}" for the live published-training count.'
+              <Field label="Primary button label" htmlFor="h-primaryCtaLabel" error={errors.primaryCtaLabel}
+                hint="Optional. The button shows only when both its label and its link are filled in."
               >
                 <Input
                   id="h-primaryCtaLabel"
                   name="primaryCtaLabel"
-                  required
                   defaultValue={values.primaryCtaLabel ?? content.primaryCtaLabel}
                 />
               </Field>
-              <Field label="Primary button link" htmlFor="h-primaryCtaHref" required error={errors.primaryCtaHref}>
+              <Field label="Primary button link" htmlFor="h-primaryCtaHref" error={errors.primaryCtaHref}>
                 <Input
                   id="h-primaryCtaHref"
                   name="primaryCtaHref"
-                  required
                   defaultValue={values.primaryCtaHref ?? content.primaryCtaHref}
                 />
               </Field>
-              <Field label="Secondary button label" htmlFor="h-secondaryCtaLabel" required error={errors.secondaryCtaLabel}>
+              <Field label="Secondary button label" htmlFor="h-secondaryCtaLabel" error={errors.secondaryCtaLabel} hint="Optional. Leave the label or the link empty to hide this button.">
                 <Input
                   id="h-secondaryCtaLabel"
                   name="secondaryCtaLabel"
-                  required
                   defaultValue={values.secondaryCtaLabel ?? content.secondaryCtaLabel}
                 />
               </Field>
-              <Field label="Secondary button link" htmlFor="h-secondaryCtaHref" required error={errors.secondaryCtaHref}>
+              <Field label="Secondary button link" htmlFor="h-secondaryCtaHref" error={errors.secondaryCtaHref}>
                 <Input
                   id="h-secondaryCtaHref"
                   name="secondaryCtaHref"
-                  required
                   defaultValue={values.secondaryCtaHref ?? content.secondaryCtaHref}
                 />
               </Field>
