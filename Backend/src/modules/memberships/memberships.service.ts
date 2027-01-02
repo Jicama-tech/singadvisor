@@ -185,10 +185,10 @@ export class MembershipsService {
       const live = row.state === 'live' && end.getTime() > Date.now();
       if (live) {
         // only one live membership per address: a second one (or one already bought here) would clash with the unique rule
-        if (liveSeen.has(email) || (await this.model.exists({ email, status: 'active' }).exec())) {
+        if (liveSeen.has(email + '|' + plan._id) || (await this.model.exists({ email, planId: plan._id, status: 'active' }).exec())) {
           result.problems.push({ email, reason: 'This address already holds a live membership here.' }); continue;
         }
-        liveSeen.add(email);
+        liveSeen.add(email + '|' + plan._id);
       }
       if (!dto.dryRun) {
         const membership = await this.model.create({
@@ -254,6 +254,16 @@ export class MembershipsService {
     return { googleSub: identity.sub, email: identity.email, name };
   }
 
+  /** The uniqueness rule used to be one active membership per address; it is now one per address per plan (so a member can take a second programme). Drop the old index; safe on every start. */
+  async onModuleInit() {
+    try {
+      const old = (await this.model.collection.indexes()).find((i) => i.name === 'email_1' && i.unique);
+      if (!old) return;
+      await this.model.collection.dropIndex('email_1');
+      this.logger.log('Memberships: one-active-per-email index dropped (now one per email per plan)');
+    } catch (err) { this.logger.warn(`Could not check the memberships index: ${(err as Error)?.message}`); }
+  }
+
   // ── Buying ─────────────────────────────────────────────────────────────
 
   /**
@@ -301,7 +311,8 @@ export class MembershipsService {
     // still marked active past its end date through here would sell a
     // membership that then failed to activate on a duplicate key — a 500 at
     // the worst moment, after the money.
-    const active = await this.model.findOne({ email, status: 'active' }).exec();
+    // one live membership per plan: a second programme has its own plan, so it does not clash with the first
+    const active = await this.model.findOne({ email, planId: plan._id, status: 'active' }).exec();
     if (active) {
       // ...which leaves the window between a membership's end date and the
       // 2am sweep that retires it. In that window the holder is already not a
@@ -332,7 +343,7 @@ export class MembershipsService {
             ? `This Google account already holds the ${active.planName} membership` +
               (active.endDate ? `, which runs until ${formatMembershipDate(active.endDate)}` : '') +
               '.'
-            : 'That email address already holds an active membership.',
+            : 'That email address already holds an active membership for this plan.',
         );
       }
     }
@@ -644,11 +655,11 @@ export class MembershipsService {
     // this route is the only door to activation and it now refuses every time.
     if (doc.status === 'pending') {
       const live = await this.model
-        .findOne({ email: doc.email, status: 'active', _id: { $ne: doc._id } })
+        .findOne({ email: doc.email, planId: doc.planId, status: 'active', _id: { $ne: doc._id } })
         .exec();
       if (live) {
         throw new ConflictException(
-          `${doc.email} already holds an active membership, so this one cannot be activated. ` +
+          `${doc.email} already holds an active membership on this plan, so this one cannot be activated. ` +
             'Cancel the active one first, or cancel this duplicate.',
         );
       }
@@ -712,7 +723,7 @@ export class MembershipsService {
       // actually decides, and this turns its duplicate-key error into the same
       // message the earlier check gives.
       if ((err as { code?: number })?.code === 11000) {
-        throw new ConflictException('This account already holds an active membership.');
+        throw new ConflictException('This account already holds an active membership for this plan.');
       }
       throw err;
     }

@@ -225,9 +225,11 @@ export const MembershipSchema = SchemaFactory.createForClass(Membership);
  * renewing impossible.
  */
 MembershipSchema.index(
-  { email: 1 },
+  { email: 1, planId: 1 },
   { unique: true, partialFilterExpression: { status: 'active' } },
 );
+// (It used to be one active membership per address, which stopped a member buying a second programme. Each programme has its own plan,
+// so now it is one active membership per address per plan. MembershipsService.onModuleInit drops the old {email} index.)
 
 /**
  * Every other lookup by address: "what does this person hold?", newest first.
