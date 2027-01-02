@@ -161,7 +161,6 @@ export default function ApplyPage() {
   const [restrictions, setRestrictions] = useState("");
   const [prior, setPrior] = useState("");
   const [priorDetails, setPriorDetails] = useState("");
-  const [cI, setCI] = useState(false);
   const [cP, setCP] = useState(false);
   const [coupon, setCoupon] = useState(false); // optional: would like a coupon code
   const [busy, setBusy] = useState(false);
@@ -233,11 +232,12 @@ export default function ApplyPage() {
     if (!picked.length) return setError("Please choose at least one track.");
     const hrs = Number(hoursPerDay);
     if (!(hrs >= 0.5 && hrs <= 24)) return setError("Please tell us how many hours per day you can give to the course (between 0.5 and 24).");
-    if (!cI || !cP) return setError("Please tick both agreements.");
+    for (const [k, label] of [["school", "school or institution"], ["city", "city"], ["country", "country"]] as const) if (!d[k]?.trim()) return setError(`Please enter your ${label}.`);
+    if (!cP) return setError("Please tick the PDPA notice.");
     setBusy(true);
     try {
       const s = await post<Status>("/admissions/apply", {
-        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, hoursPerDay: String(hrs), restrictions, prior, priorDetails, consentInterview: cI, consentPdpa: cP, couponOptIn: coupon,
+        ...who, name, phone, details: { ...d, parentPhone: (d.parentPhone ?? "").replace(/\D/g, "").length >= 7 ? d.parentPhone : "" }, trackIds: picked, why, hoursPerDay: String(hrs), restrictions, prior, priorDetails, consentPdpa: cP, couponOptIn: coupon,
       });
       setStatus(s); setReapply(false); setAnother(false);
       void refreshStatus();
@@ -336,7 +336,7 @@ export default function ApplyPage() {
                   )}
                   {open.length > 0 && (<>
                     <p className="text-[var(--text-secondary)]">Want to join another programme too? Your details are filled in already, so you only check them and send.</p>
-                    <div className="mt-3"><Button variant="secondary" onClick={() => { setAnother(true); setPicked([]); setCI(false); setCP(false); setCoupon(false); }}>Apply for another programme</Button></div>
+                    <div className="mt-3"><Button variant="secondary" onClick={() => { setAnother(true); setPicked([]); setCP(false); setCoupon(false); }}>Apply for another programme</Button></div>
                   </>)}
                 </div>
               )}
@@ -357,8 +357,9 @@ export default function ApplyPage() {
                   <PhoneField name="phone" label="Phone number" required value={phone} onChange={setPhone} />
                   <Field label="Date of birth" htmlFor="ap-dob" required><Input id="ap-dob" type="date" required max={today} min="1920-01-01" value={d.dob ?? ""} onChange={set("dob")} /></Field>
                   <Field label="Class" htmlFor="ap-grade" required hint={age !== null && age < CLASS_LEVELS[0].minAge ? `Applications are open from age ${CLASS_LEVELS[0].minAge}.` : undefined}><Select id="ap-grade" required value={d.grade ?? ""} disabled={age === null} onChange={(e) => setD((x) => ({ ...x, grade: e.target.value }))}><option value="">{age === null ? "Enter your date of birth first" : "Choose your level"}</option>{CLASS_LEVELS.map((c) => { const tooYoung = age !== null && age < c.minAge; return <option key={c.name} value={c.name} disabled={tooYoung}>{tooYoung ? `${c.name} (from age ${c.minAge})` : c.name}</option>; })}</Select></Field>
-                  <Field label="School" htmlFor="ap-school"><Input id="ap-school" value={d.school ?? ""} onChange={set("school")} /></Field>
-                  <Field label="City" htmlFor="ap-city"><Input id="ap-city" value={d.city ?? ""} onChange={set("city")} /></Field>
+                  <Field label="School / Institution" htmlFor="ap-school" required><Input id="ap-school" required value={d.school ?? ""} onChange={set("school")} /></Field>
+                  <Field label="City" htmlFor="ap-city" required><Input id="ap-city" required value={d.city ?? ""} onChange={set("city")} /></Field>
+                  <Field label="Country" htmlFor="ap-country" required><Input id="ap-country" required autoComplete="country-name" value={d.country ?? ""} onChange={set("country")} /></Field>
                 </div>
               </Block>
 
@@ -386,7 +387,7 @@ export default function ApplyPage() {
               </fieldset>
 
               <Block title="Your application" hint="Tell us what you would like to do and when you are free.">
-                <Field label="Which internship track(s) are you interested in?" htmlFor="ap-tracks" required>
+                <Field label="Which training program(s) are you interested in?" htmlFor="ap-tracks" required>
                 <div id="ap-tracks" className="flex flex-col gap-3">
                   {tracks.length === 0 && <p className="text-sm text-[var(--text-muted)]">Tracks could not be loaded. Please try again shortly.</p>}
                   {(another || programme ? open : tracks).map((t) => (
@@ -398,7 +399,7 @@ export default function ApplyPage() {
                 </div>
               </Field>
                 <fieldset disabled={blocked} className={`flex min-w-0 flex-col gap-5 border-0 p-0 ${blocked ? "pointer-events-none opacity-50" : ""}`}>
-                <Field label="Why do you want to join this internship program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
+                <Field label="Why do you want to join this training program?" htmlFor="ap-why" required><Textarea id="ap-why" rows={4} value={why} onChange={(e) => setWhy(e.target.value)} required /></Field>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Number of hours per day you can give to the course" htmlFor="ap-av" required>
                 <Input id="ap-av" type="number" inputMode="decimal" min={0.5} max={24} step={0.5} placeholder="e.g. 2" value={hoursPerDay} onChange={(e) => setHoursPerDay(e.target.value)} required />
@@ -416,8 +417,7 @@ export default function ApplyPage() {
 
               <fieldset disabled={blocked} className={`min-w-0 border-0 p-0 ${blocked ? "pointer-events-none opacity-50" : ""}`}>
               <section className={`${CARD} flex flex-col gap-4`}>
-                <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cI} onChange={(e) => setCI(e.target.checked)} />I understand there will be a short interview I need to attend before selection</label>
-                <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of internship administration, communication, and related activities.</span></label>
+                <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={cP} onChange={(e) => setCP(e.target.checked)} /><span><strong>I agree to the PDPA notice.</strong> By submitting this form, I consent to the collection, use, and disclosure of my personal data by SingAdvisor Pte Ltd and its partners for the purpose of training program administration, communication, and related activities.</span></label>
                 <label className={CHECK_ROW}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={coupon} onChange={(e) => setCoupon(e.target.checked)} />I would like to opt for a coupon code <span className="text-[var(--text-muted)]">(optional)</span></label>
                 {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
                 <div className="flex justify-end pt-1">

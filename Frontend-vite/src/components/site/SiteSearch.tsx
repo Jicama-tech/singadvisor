@@ -118,7 +118,7 @@ export function SiteSearch({ onNavigate }: { onNavigate?: () => void }) {
           onKeyDown={onKey}
           placeholder="Search…"
           aria-label="Search the site"
-          className="h-10 w-48 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-sunken)] pl-9 pr-3 text-sm outline-none transition-all focus:w-64 focus:border-[var(--accent)]"
+          className="h-10 w-36 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-sunken)] pl-9 pr-3 text-sm outline-none transition-all focus:w-56 focus:border-[var(--accent)]"
         />
       </div>
       <button

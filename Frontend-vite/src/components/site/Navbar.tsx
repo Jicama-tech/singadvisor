@@ -95,13 +95,13 @@ export function Navbar() {
           />
         </Link>
 
-        <ul className="hidden items-center gap-1 lg:flex">
+        <ul className="hidden items-center gap-0.5 xl:flex">
           {visibleNav.map((item) => {
             const className = cn(
               // inline-block: an inline link's padding box is the text line, so the
               // absolutely-positioned active underline below knocked the active
               // item out of line with its neighbours.
-              "relative inline-block rounded-full px-4 py-2 text-[0.9375rem] font-medium leading-6 transition-colors",
+              "relative inline-block rounded-full px-3 py-2 text-sm font-medium leading-6 transition-colors",
               isActive(item.href)
                 ? "text-[var(--accent)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -120,7 +120,7 @@ export function Navbar() {
                   >
                     {item.label}
                     {isActive(item.href) && (
-                      <span className="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-[var(--accent)]" />
+                      <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-[var(--accent)]" />
                     )}
                   </Link>
                 )}
@@ -136,6 +136,10 @@ export function Navbar() {
               the button's own base class already sets `inline-flex`, and which
               display utility wins is decided by stylesheet order, not class
               order — so the button would stay visible on mobile. */}
+          {/* the student dashboard lives on the Training site; a plain link, it is not a route of this app */}
+          <a href="/trainings/login" className="hidden h-9 items-center whitespace-nowrap rounded-full border border-[var(--border-strong)] px-3.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)] xl:inline-flex">
+            Student login
+          </a>
           <span className="hidden sm:contents">
             <ButtonLink to="/contact" size="sm">
               Get in touch
@@ -147,7 +151,7 @@ export function Navbar() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="grid h-10 w-10 place-items-center rounded-full text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-sunken)] lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-sunken)] xl:hidden"
           >
             <Icon name={open ? "x" : "menu"} />
           </button>
@@ -157,7 +161,7 @@ export function Navbar() {
       {open && (
         <div
           id="mobile-menu"
-          className="border-t border-[var(--border-subtle)] bg-[var(--surface)] lg:hidden"
+          className="border-t border-[var(--border-subtle)] bg-[var(--surface)] xl:hidden"
         >
           <ul className="container-page flex flex-col py-3">
             {visibleNav.map((item) => {
@@ -185,6 +189,12 @@ export function Navbar() {
                 </li>
               );
             })}
+            <li>
+              <a href="/trainings/login" className="flex items-center justify-between rounded-xl px-3 py-3 text-base font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-sunken)]">
+                Student login
+                <Icon name="arrow-right" size={16} />
+              </a>
+            </li>
             <li className="mt-2 px-3">
               <ButtonLink to="/contact" className="w-full">
                 Get in touch

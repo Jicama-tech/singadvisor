@@ -26,7 +26,7 @@ const CLASS_LEVELS: { name: string; minAge: number; parent: boolean }[] = [
   { name: 'Junior College', minAge: 16, parent: false },
   { name: 'Graduate', minAge: 18, parent: false },
 ];
-const DETAIL_KEYS = ['dob', 'grade', 'school', 'city', 'parentName', 'parentEmail', 'parentPhone', 'parentRelation'];
+const DETAIL_KEYS = ['dob', 'grade', 'school', 'city', 'country', 'parentName', 'parentEmail', 'parentPhone', 'parentRelation'];
 
 function esc(v: string): string { return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 const siteUrl = () => (process.env.SITE_URL || 'https://singadvisor.com').replace(/\/+$/, '');
@@ -90,7 +90,7 @@ export class AdmissionsService implements OnModuleInit {
   tracks() { return this.obies.listProgrammes().then((r) => r.map((t) => ({ id: t.id, name: t.name, classes: classesOf(t) }))).catch(() => []); }
 
   async apply(dto: ApplyDto) {
-    if (!dto.consentInterview || !dto.consentPdpa) throw new BadRequestException('Please tick both agreements to apply.');
+    if (!dto.consentPdpa) throw new BadRequestException('Please tick the PDPA notice to apply.');
     const who = await this.identify(dto);
     const tracks = await this.obies.listProgrammes().catch(() => [] as { id: string; name: string; openTo?: string[] }[]);
     const byId = new Map(tracks.map((t) => [t.id, t.name]));
@@ -98,6 +98,9 @@ export class AdmissionsService implements OnModuleInit {
     if (!trackIds.length) throw new BadRequestException('Please choose at least one track.');
     const details: Record<string, string> = {};
     for (const k of DETAIL_KEYS) { const v = String(dto.details?.[k] ?? '').trim().slice(0, 200); if (v) details[k] = v; }
+    for (const [k, label] of [['school', 'school or institution'], ['city', 'city'], ['country', 'country']] as const) {
+      if (!details[k]) throw new BadRequestException(`Please enter your ${label}.`);
+    }
     // date of birth and class are required; under 16, a parent or guardian too
     const dob = details.dob ?? '';
     const born = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
@@ -125,7 +128,7 @@ export class AdmissionsService implements OnModuleInit {
     if (!(hours >= 0.5 && hours <= 24)) throw new BadRequestException('Please enter how many hours per day you can give to the course (between 0.5 and 24).');
     const answers = {
       why: dto.why.trim(), hoursPerDay: String(hours), restrictions: (dto.restrictions ?? '').trim(), prior: dto.prior ?? '', priorDetails: (dto.priorDetails ?? '').trim(),
-      consentInterview: 'yes', consentPdpa: 'yes', couponOptIn: dto.couponOptIn ? 'yes' : 'no',
+      consentPdpa: 'yes', couponOptIn: dto.couponOptIn ? 'yes' : 'no',
     };
     const fields = { googleSub: who.googleSub, name: dto.name.trim(), phone: dto.phone.trim(), details, trackIds, trackNames: trackIds.map((id) => byId.get(id)!), answers };
 

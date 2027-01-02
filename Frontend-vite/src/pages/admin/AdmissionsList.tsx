@@ -106,7 +106,7 @@ export default function AdmissionsList() {
               {open === a.id && (
                 <div className="mt-4 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-4 text-sm">
                   <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                    {Object.entries({ ...a.details, why: a.answers?.why, "hours per day": a.answers?.hoursPerDay, availability: a.answers?.availability, restrictions: a.answers?.restrictions, "attended before": a.answers?.prior, "attended details": a.answers?.priorDetails, "interview agreement": a.answers?.consentInterview === "yes" ? "Agreed" : undefined, "PDPA notice": a.answers?.consentPdpa === "yes" ? "Agreed" : undefined, "coupon code": a.answers?.couponOptIn === "yes" ? "Yes, wants one" : a.answers?.couponOptIn === "no" ? "No" : undefined }).filter(([, v]) => v).map(([k, v]) => (
+                    {Object.entries({ ...a.details, why: a.answers?.why, "hours per day": a.answers?.hoursPerDay, availability: a.answers?.availability, restrictions: a.answers?.restrictions, "attended before": a.answers?.prior, "attended details": a.answers?.priorDetails, "PDPA notice": a.answers?.consentPdpa === "yes" ? "Agreed" : undefined, "coupon code": a.answers?.couponOptIn === "yes" ? "Yes, wants one" : a.answers?.couponOptIn === "no" ? "No" : undefined }).filter(([, v]) => v).map(([k, v]) => (
                       <div key={k} className="flex gap-2"><dt className="min-w-28 text-[var(--text-muted)]">{k}</dt><dd>{v}</dd></div>
                     ))}
                   </dl>

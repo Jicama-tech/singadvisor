@@ -21,7 +21,8 @@ export class ApplyDto {
   @IsOptional() @IsString() @MaxLength(500) restrictions?: string;
   @IsOptional() @IsString() @MaxLength(10) prior?: string;
   @IsOptional() @IsString() @MaxLength(1000) priorDetails?: string;
-  @IsBoolean() consentInterview!: boolean;
+  /** no longer asked; older clients may still send it */
+  @IsOptional() @IsBoolean() consentInterview?: boolean;
   @IsBoolean() consentPdpa!: boolean;
   /** optional: the applicant would like a coupon code (a choice, not an agreement) */
   @IsOptional() @IsBoolean() couponOptIn?: boolean;
