@@ -33,12 +33,39 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "cancelled", label: "Cancelled" },
 ];
 
+const DAY = 86_400_000;
+/** OBIES stores a programme with no end as 36500 days. */
+const isLifetime = (m: MembershipDoc) => m.durationDays >= 36500;
+
+/** "1 year", "6 months", "45 days": the length of the term bought, in plain words. */
+function termLabel(days: number): string {
+  if (days >= 36500) return "Lifetime";
+  if (days >= 360 && Math.abs(days / 365 - Math.round(days / 365)) < 0.03) { const y = Math.round(days / 365); return `${y} year${y === 1 ? "" : "s"}`; }
+  if (days >= 28 && Math.abs(days / 30.4 - Math.round(days / 30.4)) < 0.15) { const mo = Math.round(days / 30.4); return `${mo} month${mo === 1 ? "" : "s"}`; }
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
+
+/** How much validity is left on a membership: the words, the colour, and the number of days (for sorting). */
+function timeLeft(m: MembershipDoc): { text: string; tone: "success" | "accent" | "danger" | "neutral"; days: number | null } {
+  if (m.status === "pending") return { text: "Not started", tone: "neutral", days: null };
+  if (m.status === "cancelled") return { text: "Cancelled", tone: "neutral", days: null };
+  if (isLifetime(m)) return { text: "Lifetime", tone: "success", days: Number.MAX_SAFE_INTEGER };
+  if (!m.endDate) return { text: "—", tone: "neutral", days: null };
+  const days = Math.ceil((new Date(m.endDate).getTime() - Date.now()) / DAY);
+  if (m.status === "expired" || days < 0) { const ago = Math.max(1, -days); return { text: `Expired ${ago} day${ago === 1 ? "" : "s"} ago`, tone: "danger", days: days }; }
+  if (days === 0) return { text: "Ends today", tone: "danger", days };
+  return { text: `${days} day${days === 1 ? "" : "s"} left`, tone: days <= 30 ? "accent" : "success", days };
+}
+
 export default function MembershipsList() {
   const { user } = useAuth();
   const { confirm, confirmDialog } = useConfirm();
   const [memberships, setMemberships] = useState<MembershipDoc[] | null>(null);
   const [filter, setFilter] = useState("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [programme, setProgramme] = useState("all");
+  const [sort, setSort] = useState<"newest" | "ending" | "name">("newest");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -143,13 +170,30 @@ export default function MembershipsList() {
 
   if (!user) return null;
 
-  const rows = memberships ?? [];
+  const all = memberships ?? [];
+  // the programmes (plans) that appear, for the filter
+  const programmes = [...new Set(all.map((m) => m.planName))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const q = search.trim().toLowerCase();
+  const rows = all
+    .filter((m) => programme === "all" || m.planName === programme)
+    .filter((m) => !q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || m.planName.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name) || a.planName.localeCompare(b.planName);
+      if (sort === "ending") {
+        // soonest to run out first; expired ones next, then those with no date, lifetime last
+        const rank = (m: MembershipDoc) => { const t = timeLeft(m); return t.days === null ? Number.MAX_SAFE_INTEGER - 1 : t.days; };
+        return rank(a) - rank(b);
+      }
+      return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime();
+    });
+  const active = all.filter((m) => m.status === "active");
+  const endingSoon = active.filter((m) => { const t = timeLeft(m); return t.days !== null && t.days >= 0 && t.days <= 30 && !isLifetime(m); }).length;
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeading
         title="Memberships"
-        description={`${rows.length} ${filter === "all" ? "in total" : FILTERS.find((f) => f.key === filter)?.label.toLowerCase()}`}
+        description={`${rows.length} ${filter === "all" ? "in total" : FILTERS.find((f) => f.key === filter)?.label.toLowerCase()}${rows.length !== all.length ? ` (of ${all.length})` : ""}${filter === "all" || filter === "active" ? ` · ${endingSoon} ending in the next 30 days` : ""}`}
         action={
           <ButtonLink to="/admin/memberships/plans" size="sm" variant="secondary">
             <Icon name="settings" size={15} />
@@ -175,6 +219,28 @@ export default function MembershipsList() {
         ))}
       </nav>
 
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+          Find a student
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, email or programme" className="h-10 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-normal text-[var(--text-primary)]" />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+          Programme
+          <select value={programme} onChange={(e) => setProgramme(e.target.value)} className="h-10 max-w-[18rem] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-normal text-[var(--text-primary)]">
+            <option value="all">All programmes</option>
+            {programmes.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+          Sort by
+          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-10 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-normal text-[var(--text-primary)]">
+            <option value="newest">Newest first</option>
+            <option value="ending">Validity ending soonest</option>
+            <option value="name">Student name</option>
+          </select>
+        </label>
+      </div>
+
       {notice && (
         <p
           role={notice.ok ? "status" : "alert"}
@@ -190,16 +256,17 @@ export default function MembershipsList() {
 
       <Panel>
         {memberships && rows.length === 0 ? (
-          <AdminEmpty message="No memberships here yet." />
+          <AdminEmpty message={all.length ? "No student matches that search." : "No memberships here yet."} />
         ) : (
           <TableWrap>
             <thead>
               <tr>
-                <Th>Member</Th>
-                <Th>Plan</Th>
+                <Th>Student</Th>
+                <Th>Programme</Th>
                 <Th>Payment</Th>
                 <Th>Status</Th>
-                <Th>Runs until</Th>
+                <Th>Validity</Th>
+                <Th>Time left</Th>
                 <Th className="text-right">Actions</Th>
               </tr>
             </thead>
@@ -249,7 +316,22 @@ export default function MembershipsList() {
                     <Badge tone={STATUS_TONE[m.status]}>{m.status}</Badge>
                   </Td>
                   <Td className="whitespace-nowrap text-[var(--text-secondary)]">
-                    {m.endDate ? formatDate(m.endDate) : "—"}
+                    {m.status === "pending" ? (
+                      <>
+                        <span className="text-[var(--text-primary)]">{termLabel(m.durationDays)}</span>
+                        <span className="block text-xs text-[var(--text-muted)]">starts when paid</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[var(--text-primary)]">{isLifetime(m) ? "Lifetime, no end date" : m.endDate ? `Until ${formatDate(m.endDate)}` : "—"}</span>
+                        <span className="block text-xs text-[var(--text-muted)]">
+                          {m.startDate ? `from ${formatDate(m.startDate)}` : ""}{m.startDate && !isLifetime(m) ? " · " : ""}{isLifetime(m) ? "" : termLabel(m.durationDays)}
+                        </span>
+                      </>
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {(() => { const t = timeLeft(m); return <Badge tone={t.tone === "danger" || t.tone === "accent" ? "neutral" : t.tone}><span className={t.tone === "danger" ? "text-red-500" : t.tone === "accent" ? "text-amber-500" : ""}>{t.text}</span></Badge>; })()}
                   </Td>
                   <Td>
                     <div className="flex items-center justify-end gap-2">
